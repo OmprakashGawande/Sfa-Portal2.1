@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Data;
 using System.Globalization;
 using System.Web.UI;
@@ -9,7 +9,6 @@ public partial class mis_DailyTask_PMWeeklyReport : System.Web.UI.Page
     APIProcedure objdb = new APIProcedure();
     DataSet ds = new DataSet();
     CultureInfo cult = new CultureInfo("gu-IN", true);
-    private static string PMWeeklyReportId = string.Empty;
     protected void Page_Load(object sender, EventArgs e)
     {
         try
@@ -22,11 +21,11 @@ public partial class mis_DailyTask_PMWeeklyReport : System.Web.UI.Page
             if (!IsPostBack)
             {
                 ViewState["Emp_ID"] = Session["Emp_ID"].ToString();
+                ViewState["PMWeeklyReportId"] = string.Empty;
                 Clear(sender, e);
                 FillGridDetails();
                 DateTime currentdate = DateTime.Now;
-                string Date = currentdate.ToString("yyyy/MM/dd", cult);
-                txtDate.Text = currentdate.ToString("dd/MM/yyyy");
+                txtDate.Text = currentdate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
                 string currentPath = Request.Url.AbsolutePath.Substring(Request.Url.AbsolutePath.LastIndexOf("/") + 1);
                 ((MainMaster)this.Master).GenerateBreadcrumb(currentPath);
@@ -194,12 +193,12 @@ public partial class mis_DailyTask_PMWeeklyReport : System.Web.UI.Page
         if (ddlAllMOMEmailShered.SelectedValue == "2")
         {
             Div_AllMOMEmailShered.Visible = true;
-            RFV25.Enabled = true;
+            RFV27.Enabled = true;
         }
         else
         {
             Div_AllMOMEmailShered.Visible = false;
-            RFV25.Enabled = false;
+            RFV27.Enabled = false;
         }
     }
     protected void ddlAnyTeamMemberesU_SelectedIndexChanged(object sender, EventArgs e)
@@ -220,132 +219,136 @@ public partial class mis_DailyTask_PMWeeklyReport : System.Web.UI.Page
     {
         try
         {
+            Page.Validate("Save");
             if (Page.IsValid)
             {
                 lblMsg.Text = string.Empty;
-                string ErrorMsg = string.Empty;
 
-                if (!string.IsNullOrEmpty(ErrorMsg))
+                DateTime reportDate;
+                string[] formats = new string[] { "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy" };
+                bool dateParsed = DateTime.TryParseExact(txtDate.Text.Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out reportDate) ||
+                                  DateTime.TryParse(txtDate.Text.Trim(), cult, DateTimeStyles.None, out reportDate);
+
+                if (!dateParsed)
                 {
-                    ScriptManager.RegisterClientScriptBlock(Page, Page.GetType(), "alertMessage", "alert(' \\n " + ErrorMsg + "')", true);
+                    WarningMsg("Please enter a valid Date (DD/MM/YYYY).");
+                    return;
                 }
-                else
+
+                string Date = reportDate.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
+                string flag = string.Empty;
+                string reportId = Convert.ToString(ViewState["PMWeeklyReportId"]);
+                if (btnSave.Text.Equals("Save"))
                 {
-                    string Date = txtDate.Text != "" ? Convert.ToDateTime(txtDate.Text, cult).ToString("yyyy/MM/dd") : "";
-                    string flag = string.Empty;
-                    if (btnSave.Text.Equals("Save"))
-                    {
-                        PMWeeklyReportId = string.Empty;
-                        flag = "1";
-                    }
-                    else if (btnSave.Text.Equals("Update"))
-                    {
-                        flag = "6";
-                    }
-                    if (string.IsNullOrEmpty(flag))
-                    {
-                        WarningMsg("Something went wrong, Please try after sometime.");
-                        return;
-                    }
+                    reportId = string.Empty;
+                    flag = "1";
+                }
+                else if (btnSave.Text.Equals("Update"))
+                {
+                    flag = "6";
+                }
+                if (string.IsNullOrEmpty(flag))
+                {
+                    WarningMsg("Something went wrong, Please try after sometime.");
+                    return;
+                }
 
-                    ds = USP_PMWeeklyReport(
-                          new string[]
-                          {
-                              "Flag",
-                              "PMWeeklyReportId",
-                              "WeeklyReportDate",
-                              "TotalProject",
-                              "TotalTask",
-                              "IsTimeOverrun",
-                              "TimeOverrunReason",
-                              "IsClientMeeting",
-                              "NumberOfMeetings",
-                              "TestCasesPassed",
-                              "TestCasesFail",
-                              "IsCodeUpload",
-                              "IsAuditedFromAuditTeam",
-                              "IsProjectDelay",
-                              "ProjectDelayReason",
-                              "IsMajorChallenges",
-                              "MajorChallengesDetail",
-                              "IsInternalSupportRequired",
-                              "InternalSupportDetail",
-                              "IsExternalSupportRequired",
-                              "ExternalSupportDetail",
+                ds = USP_PMWeeklyReport(
+                      new string[]
+                      {
+                          "Flag",
+                          "PMWeeklyReportId",
+                          "WeeklyReportDate",
+                          "TotalProject",
+                          "TotalTask",
+                          "IsTimeOverrun",
+                          "TimeOverrunReason",
+                          "IsClientMeeting",
+                          "NumberOfMeetings",
+                          "TestCasesPassed",
+                          "TestCasesFail",
+                          "IsCodeUpload",
+                          "IsAuditedFromAuditTeam",
+                          "IsProjectDelay",
+                          "ProjectDelayReason",
+                          "IsMajorChallenges",
+                          "MajorChallengesDetail",
+                          "IsInternalSupportRequired",
+                          "InternalSupportDetail",
+                          "IsExternalSupportRequired",
+                          "ExternalSupportDetail",
 
-                              "TaskATATM",
-                              "TaskATATMReaso",
-                              "ReportingSubmittedbyAllTeam",
-                              "ReportingSubmittedbyAllTeamReason",
-                              "TeamUtilization",
-                              "TeamUtilizationDetail",
-                              "DailyStandupMeeting",
-                              "DailyStandupMeetingDetail",
-                              "AllMOMEmailShered",
-                              "AllMOMEmailSheredDetail",
-                              "AnyTeamMemberesU",
-                              "AnyTeamMemberesUDetail",
-                              "CreatedBy",
-                              "CreatedByIp"
-                          },
-                          new string[]
-                          {
-                              flag,
-                              PMWeeklyReportId,
-                              Convert.ToString(Date),
-                              txtTotalProject.Text.Trim(),
-                              txtTotalTask.Text.Trim(),
-                              ddlTimeOverrun.SelectedValue,
-                              txtTOReason.Text.Trim(),
-                              ddlClientMeeting.SelectedValue,
-                              txtNoofMeeting.Text.Trim(),
-                              txtTestCasesPassed.Text.Trim(),
-                              txtTestCasesFail.Text.Trim(),
-                              ddlCodeUpload.SelectedValue,
-                              ddlAuditedfromAuditTeam.SelectedValue,
-                              ddlProjectDelay.SelectedValue,
-                              txtPDReason.Text.Trim(),
-                              ddlMajorChallenges.SelectedValue,
-                              txtMCDetail.Text.Trim(),
-                              ddlAnyInternalSupportRequired.SelectedValue,
-                              txtAISRDetail.Text.Trim(),
-                              ddlAnyExternalSupportRequired.SelectedValue,
-                              txtAESRDetail.Text.Trim(),
-                              ddlTaskATATM.SelectedValue,
-                              txtTaskATATMReason.Text.Trim(),
-                              ddlReportingSubmittedbyAllTeam.SelectedValue,
-                              txtReportingSubmittedbyAllTeamReason.Text.Trim(),
-                              txtTeamUtilization.Text.Trim(),
-                              txtTeamUtilizationDetail.Text.Trim(),
-                              ddlDailyStandupMeeting.SelectedValue,
-                              txtDailyStandupMeetingDetail.Text.Trim(),
-                              ddlAllMOMEmailShered.SelectedValue,
-                              txtAllMOMEmailSheredDetail.Text.Trim(),
-                              ddlAnyTeamMemberesU.SelectedValue,
-                              txtAnyTeamMemberesUDetail.Text.Trim(),
-                              Convert.ToString(ViewState["Emp_ID"]),
-                              objdb.GetLocalIPAddress()
-                          });
+                          "TaskATATM",
+                          "TaskATATMReaso",
+                          "ReportingSubmittedbyAllTeam",
+                          "ReportingSubmittedbyAllTeamReason",
+                          "TeamUtilization",
+                          "TeamUtilizationDetail",
+                          "DailyStandupMeeting",
+                          "DailyStandupMeetingDetail",
+                          "AllMOMEmailShered",
+                          "AllMOMEmailSheredDetail",
+                          "AnyTeamMemberesU",
+                          "AnyTeamMemberesUDetail",
+                          "CreatedBy",
+                          "CreatedByIp"
+                      },
+                      new string[]
+                      {
+                          flag,
+                          reportId,
+                          Convert.ToString(Date),
+                          txtTotalProject.Text.Trim(),
+                          txtTotalTask.Text.Trim(),
+                          ddlTimeOverrun.SelectedValue,
+                          txtTOReason.Text.Trim(),
+                          ddlClientMeeting.SelectedValue,
+                          txtNoofMeeting.Text.Trim(),
+                          txtTestCasesPassed.Text.Trim(),
+                          txtTestCasesFail.Text.Trim(),
+                          ddlCodeUpload.SelectedValue,
+                          ddlAuditedfromAuditTeam.SelectedValue,
+                          ddlProjectDelay.SelectedValue,
+                          txtPDReason.Text.Trim(),
+                          ddlMajorChallenges.SelectedValue,
+                          txtMCDetail.Text.Trim(),
+                          ddlAnyInternalSupportRequired.SelectedValue,
+                          txtAISRDetail.Text.Trim(),
+                          ddlAnyExternalSupportRequired.SelectedValue,
+                          txtAESRDetail.Text.Trim(),
+                          ddlTaskATATM.SelectedValue,
+                          txtTaskATATMReason.Text.Trim(),
+                          ddlReportingSubmittedbyAllTeam.SelectedValue,
+                          txtReportingSubmittedbyAllTeamReason.Text.Trim(),
+                          txtTeamUtilization.Text.Trim(),
+                          txtTeamUtilizationDetail.Text.Trim(),
+                          ddlDailyStandupMeeting.SelectedValue,
+                          txtDailyStandupMeetingDetail.Text.Trim(),
+                          ddlAllMOMEmailShered.SelectedValue,
+                          txtAllMOMEmailSheredDetail.Text.Trim(),
+                          ddlAnyTeamMemberesU.SelectedValue,
+                          txtAnyTeamMemberesUDetail.Text.Trim(),
+                          Convert.ToString(ViewState["Emp_ID"]),
+                          objdb.GetLocalIPAddress()
+                      });
 
-                    if (IsNullDataSet(ds))
+                if (IsNullDataSet(ds))
+                {
+                    if (Convert.ToString(ds.Tables[0].Rows[0]["Stat"]).Equals("Ok"))
                     {
-                        if (Convert.ToString(ds.Tables[0].Rows[0]["Stat"]).Equals("Ok"))
-                        {
-                            SuccessMsg(Convert.ToString(ds.Tables[0].Rows[0]["Msg"]));
-                            FillGridDetails();
-                            Clear(sender, e);
-                        }
-                        else
-                        {
-                            WarningMsg(Convert.ToString(ds.Tables[0].Rows[0]["Msg"]));
-                        }
+                        SuccessMsg(Convert.ToString(ds.Tables[0].Rows[0]["Msg"]));
+                        FillGridDetails();
+                        Clear(sender, e);
+                    }
+                    else
+                    {
+                        WarningMsg(Convert.ToString(ds.Tables[0].Rows[0]["Msg"]));
                     }
                 }
             }
         }
         catch (Exception ex)
         {
-
             ErrorMsg(ex);
         }
     }
@@ -388,8 +391,10 @@ public partial class mis_DailyTask_PMWeeklyReport : System.Web.UI.Page
         ddlDailyStandupMeeting_SelectedIndexChanged(sender, e);
         txtDailyStandupMeetingDetail.Text = string.Empty;
         ddlAllMOMEmailShered.ClearSelection();
+        ddlAllMOMEmailShered_SelectedIndexChanged(sender, e);
         txtAllMOMEmailSheredDetail.Text = string.Empty;
         ddlAnyTeamMemberesU.ClearSelection();
+        ddlAnyTeamMemberesU_SelectedIndexChanged(sender, e);
         txtAnyTeamMemberesUDetail.Text = string.Empty;
     }
     private void FillGridDetails()

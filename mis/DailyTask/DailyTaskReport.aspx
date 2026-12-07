@@ -248,6 +248,10 @@
         .dt-buttons .buttons-print {
             display: none !important;
         }
+
+        .date-picker-addon {
+            cursor: pointer;
+        }
     </style>
 </asp:Content>
 
@@ -279,7 +283,7 @@
                                     </label>
                                     <div class="input-group">
                                         <asp:TextBox ID="txtFromDate" runat="server" CssClass="form-control date-picker" placeholder="DD/MM/YYYY" autocomplete="off"></asp:TextBox>
-                                        <span class="input-group-text"><i class="fa fa-calendar"></i></span>
+                                        <span class="input-group-text date-picker-addon"><i class="fa fa-calendar"></i></span>
                                     </div>
                                 </div>
                             </div>
@@ -292,7 +296,7 @@
                                     </label>
                                     <div class="input-group">
                                         <asp:TextBox ID="txtToDate" runat="server" CssClass="form-control date-picker" placeholder="DD/MM/YYYY" autocomplete="off"></asp:TextBox>
-                                        <span class="input-group-text"><i class="fa fa-calendar"></i></span>
+                                        <span class="input-group-text date-picker-addon"><i class="fa fa-calendar"></i></span>
                                     </div>
                                 </div>
                             </div>
@@ -313,6 +317,27 @@
                                     <label class="form-label font-weight-bold">Employee</label>
                                     <asp:DropDownList ID="ddlEmployee" runat="server" CssClass="form-select select2">
                                         <asp:ListItem Text="All Employees" Value="0"></asp:ListItem>
+                                    </asp:DropDownList>
+                                </div>
+                            </div>
+
+                            <!-- Project Filter -->
+                            <div class="col-xl-3 col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label font-weight-bold">Project</label>
+                                    <asp:DropDownList ID="ddlProject" runat="server" CssClass="form-select select2">
+                                        <asp:ListItem Text="All Projects" Value="0"></asp:ListItem>
+                                    </asp:DropDownList>
+                                </div>
+                            </div>
+
+                            <!-- Task Filled Status Filter -->
+                            <div class="col-xl-3 col-md-6">
+                                <div class="form-group">
+                                    <label class="form-label font-weight-bold">Task Filled Status</label>
+                                    <asp:DropDownList ID="ddlFilledStatus" runat="server" CssClass="form-select select2">
+                                        <asp:ListItem Text="Filled" Value="1" Selected="True"></asp:ListItem>
+                                        <asp:ListItem Text="Not Filled" Value="2"></asp:ListItem>
                                     </asp:DropDownList>
                                 </div>
                             </div>
@@ -358,22 +383,32 @@
                                         </ItemTemplate>
                                     </asp:TemplateField>
 
-                                    <asp:TemplateField HeaderText="Employee" ItemStyle-Width="150px">
+                                    <asp:TemplateField HeaderText="User ID" ItemStyle-HorizontalAlign="Center" ItemStyle-Width="90px">
                                         <ItemTemplate>
-                                            <div class="fw-bold text-nowrap"><%# Eval("EmployeeName") %></div>
-                                            <small class="text-muted text-nowrap"><%# Eval("EmployeeCode") != null && !string.IsNullOrEmpty(Eval("EmployeeCode").ToString()) ? Eval("EmployeeCode") : "" %></small>
+                                            <span class="fw-bold text-nowrap"><%# Eval("EmployeeCode") != null && !string.IsNullOrEmpty(Eval("EmployeeCode").ToString()) ? Eval("EmployeeCode") : "-" %></span>
                                         </ItemTemplate>
                                     </asp:TemplateField>
 
-                                    <asp:TemplateField HeaderText="Allocation Date &amp; Time" ItemStyle-Width="120px" ItemStyle-HorizontalAlign="Center">
+                                    <asp:TemplateField HeaderText="Employee Name" ItemStyle-Width="150px">
                                         <ItemTemplate>
-                                            <div class="fw-bold text-nowrap">
+                                            <span class="fw-bold text-nowrap"><%# Eval("EmployeeName") %></span>
+                                        </ItemTemplate>
+                                    </asp:TemplateField>
+
+                                    <asp:TemplateField HeaderText="Allocation Date" ItemStyle-Width="115px" ItemStyle-HorizontalAlign="Center">
+                                        <ItemTemplate>
+                                            <span class="fw-bold text-nowrap">
                                                 <i class="fa fa-calendar text-primary me-1"></i>
                                                 <%# Eval("AllocationDate") != null && !string.IsNullOrEmpty(Eval("AllocationDate").ToString()) ? Eval("AllocationDate") : "-" %>
-                                            </div>
-                                            <small class="text-muted text-nowrap">
+                                            </span>
+                                        </ItemTemplate>
+                                    </asp:TemplateField>
+
+                                    <asp:TemplateField HeaderText="Allocation Time" ItemStyle-Width="105px" ItemStyle-HorizontalAlign="Center">
+                                        <ItemTemplate>
+                                            <span class="text-muted text-nowrap">
                                                 <i class="fa fa-clock-o me-1"></i><%# Eval("AllocationTime") != null && !string.IsNullOrEmpty(Eval("AllocationTime").ToString()) && Eval("AllocationTime").ToString() != "-" ? Eval("AllocationTime") : "-" %>
-                                            </small>
+                                            </span>
                                         </ItemTemplate>
                                     </asp:TemplateField>
 
@@ -435,9 +470,7 @@
 
                                     <asp:TemplateField HeaderText="Hours" ItemStyle-HorizontalAlign="Center" ItemStyle-Width="85px">
                                         <ItemTemplate>
-                                            <span class="badge bg-light-success text-success font-weight-bold fs-6 text-nowrap">
-                                                <%# Eval("WorkingHours") %> Hrs
-                                            </span>
+                                            <%# GetWorkingHoursBadge(Eval("WorkingHours")) %>
                                         </ItemTemplate>
                                     </asp:TemplateField>
 
@@ -481,38 +514,67 @@
                 </div>
             </div>
         </div>
-
-        <script>
-            function initReportDataTable() {
-                if (typeof initCustomDataTable === 'function') {
-                    if ($('.datatable').length > 0 && $('.datatable tr').length > 1) {
-                        initCustomDataTable('.datatable', 'Daily_Task_Report', 'Daily Task Report', [], { showPrint: false });
-                    }
-                }
-                if (window.jQuery && $.fn.select2 && $('.select2').length > 0) {
-                    $('.select2').select2();
-                }
-            }
-
-            $(document).ready(function () {
-                initReportDataTable();
-            });
-
-            window.addEventListener('load', function () {
-                initReportDataTable();
-            });
-        </script>
+        <asp:HiddenField runat="server" ID="hfExcelHeader" Value="Daily Task Report - Filled" />
     </div>
 </asp:Content>
 
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentFooter" runat="Server">
     <script>
-        $(document).ready(function () {
+        function initReportDatePickers() {
+            if (typeof flatpickr !== 'undefined') {
+                $('.date-picker').each(function () {
+                    if (this._flatpickr) {
+                        this._flatpickr.destroy();
+                    }
+                    flatpickr(this, {
+                        dateFormat: 'd/m/Y',
+                        allowInput: true
+                    });
+                });
+            } else if (window.jQuery && $.fn.datepicker) {
+                $('.date-picker').datepicker({
+                    autoclose: true,
+                    format: 'dd/mm/yyyy',
+                    todayHighlight: true
+                });
+            }
+        }
+
+        function initReportControls() {
+            initReportDatePickers();
+
+            if (window.jQuery && $.fn.select2 && $('.select2').length > 0) {
+                $('.select2').select2();
+            }
+
             if (typeof initCustomDataTable === 'function') {
-                if ($('.datatable').length > 0 && $('.datatable tr').length > 1) {
-                    initCustomDataTable('.datatable', 'Daily_Task_Report', 'Daily Task Report', [], { showPrint: false });
+                if ($('.datatable tbody tr').length > 0 && $('.datatable tbody td').length > 1) {
+                    var reportTitle = $('#<%= hfExcelHeader.ClientID %>').val() || 'Daily Task Report';
+                    var exportFileName = reportTitle.replace(/\s+/g, '_');
+                    initCustomDataTable('.datatable', exportFileName, reportTitle, [], { showPrint: false });
                 }
             }
+        }
+
+        $(document).ready(function () {
+            initReportControls();
+
+            $(document).off('click.reportDatePicker', '.date-picker-addon').on('click.reportDatePicker', '.date-picker-addon', function () {
+                var $input = $(this).closest('.input-group').find('.date-picker');
+                if ($input.length) {
+                    if ($input[0]._flatpickr) {
+                        $input[0]._flatpickr.open();
+                    } else {
+                        $input.focus();
+                    }
+                }
+            });
         });
+
+        if (typeof Sys !== 'undefined' && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+            Sys.WebForms.PageRequestManager.getInstance().add_endRequest(function () {
+                initReportControls();
+            });
+        }
     </script>
 </asp:Content>

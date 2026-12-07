@@ -9,7 +9,11 @@ public partial class mis_DailyTask_TaskAllocation : System.Web.UI.Page
     APIProcedure objdb = new APIProcedure();
     CultureInfo cult = new CultureInfo("gu-IN", true);
     DataSet ds = new DataSet();
-    private static string taskAllocationId = string.Empty;
+    private string taskAllocationId
+    {
+        get { return Convert.ToString(ViewState["TaskAllocationId"] ?? string.Empty); }
+        set { ViewState["TaskAllocationId"] = value ?? string.Empty; }
+    }
     protected void Page_Load(object sender, EventArgs e)
     {
         try
@@ -393,6 +397,20 @@ public partial class mis_DailyTask_TaskAllocation : System.Web.UI.Page
                     return;
                 }
 
+                TimeSpan parsedDuration;
+                if (!TimeSpan.TryParse(allocationTime, out parsedDuration))
+                {
+                    WarningMsg("Invalid Requirement Duration format. Please select duration in HH:MM format.");
+                    return;
+                }
+
+                int newTaskMinutes = (int)Math.Round(parsedDuration.TotalMinutes);
+                if (newTaskMinutes <= 0 || newTaskMinutes > 480)
+                {
+                    WarningMsg("Requirement Duration must be between 00:06 and 08:00 hours.");
+                    return;
+                }
+
                 //if (allocationDate.DayOfWeek == DayOfWeek.Saturday || allocationDate.DayOfWeek == DayOfWeek.Sunday)
                 //{
                 //    WarningMsg("Task allocation is not allowed on weekends (Saturday / Sunday).");
@@ -427,6 +445,42 @@ public partial class mis_DailyTask_TaskAllocation : System.Web.UI.Page
                 {
                     WarningMsg("Something went wrong, Please try after sometime.");
                     return;
+                }
+
+                // Enforce strict 8-hour (480 minutes) daily total allocation cap across all tasks for this employee & date
+                int empIdInt;
+                if (int.TryParse(ddlEmployee.SelectedValue, out empIdInt) && empIdInt > 0)
+                {
+                    long excludeAllocId = 0;
+                    if (flag == "6")
+                    {
+                        long.TryParse(taskAllocationId, out excludeAllocId);
+                    }
+
+                    string limitCheckSql = string.Format(
+                        "SELECT ISNULL(SUM(DATEDIFF(MINUTE, '00:00:00', AllocationTime)), 0) AS TotalAllocatedMinutes " +
+                        "FROM TrnTaskAllocation WHERE EmployeeId = {0} AND AllocationDate = '{1}' AND IsActive = 1{2}",
+                        empIdInt,
+                        allocationDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture),
+                        excludeAllocId > 0 ? (" AND AllocationId <> " + excludeAllocId) : string.Empty);
+
+                    DataSet dsLimitCheck = objdb.ByDataSet(limitCheckSql);
+                    if (IsNullDataSet(dsLimitCheck))
+                    {
+                        int alreadyAllocatedMinutes = Convert.ToInt32(dsLimitCheck.Tables[0].Rows[0]["TotalAllocatedMinutes"]);
+                        if ((alreadyAllocatedMinutes + newTaskMinutes) > 480)
+                        {
+                            int allocHrs = alreadyAllocatedMinutes / 60;
+                            int allocMins = alreadyAllocatedMinutes % 60;
+                            int remMinutes = Math.Max(0, 480 - alreadyAllocatedMinutes);
+                            int remHrs = remMinutes / 60;
+                            int remMins = remMinutes % 60;
+                            WarningMsg(string.Format(
+                                "Total allocation for {0:dd/MM/yyyy} exceeds 8 hours (08:00). Already assigned: {1:00}:{2:00} hours. Remaining limit: {3:00}:{4:00} hours.",
+                                allocationDate, allocHrs, allocMins, remHrs, remMins));
+                            return;
+                        }
+                    }
                 }
 
                 ds = USP_TaskAllocation(

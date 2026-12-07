@@ -399,32 +399,39 @@
     <script>
         function initAllocationPickers() {
             if (typeof flatpickr !== 'undefined') {
-                flatpickr("#<%= txtAllocationTime.ClientID %>", {
-                    enableTime: true,
-                    noCalendar: true,
-                    dateFormat: "H:i",       // 24-hour format, like 01:30
-                    time_24hr: true,
-                    minuteIncrement: 6,      // 0.1 hour = 6 minutes step
-                    defaultHour: 0,
-                    minTime: "00:06",        // minimum 6 minutes (0.1 hour)
-                    maxTime: "09:00",        // maximum 9 hours
-                    disableMobile: "true"    // force desktop version on mobile for consistent UI
-                });
-                flatpickr("#<%= txtAllocationDate.ClientID %>", {
-                    dateFormat: "d/m/Y",
-                    minDate: "today",
-                    allowInput: false,
-                    enableTime: false,
-                    disable: [
-                        function (date) {
-                            // Disable Saturdays (6) and Sundays (0)
-                            return (date.getDay() === 0 || date.getDay() === 6);
-                        }
-                    ]
-                });
+                var timeEl = document.querySelector("#<%= txtAllocationTime.ClientID %>");
+                if (timeEl) {
+                    if (timeEl._flatpickr) timeEl._flatpickr.destroy();
+                    flatpickr(timeEl, {
+                        enableTime: true,
+                        noCalendar: true,
+                        dateFormat: "H:i",       // 24-hour format, like 01:30
+                        time_24hr: true,
+                        minuteIncrement: 6,      // 0.1 hour = 6 minutes step
+                        defaultHour: 0,
+                        minTime: "00:06",        // minimum 6 minutes (0.1 hour)
+                        maxTime: "08:00",        // maximum 8 hours
+                        disableMobile: "true"    // force desktop version on mobile for consistent UI
+                    });
+                }
+                var dateEl = document.querySelector("#<%= txtAllocationDate.ClientID %>");
+                if (dateEl) {
+                    if (dateEl._flatpickr) dateEl._flatpickr.destroy();
+                    flatpickr(dateEl, {
+                        dateFormat: "d/m/Y",
+                        minDate: "today",
+                        allowInput: false,
+                        enableTime: false,
+                        disable: [
+                            function (date) {
+                                // Disable Saturdays (6) and Sundays (0)
+                                return (date.getDay() === 0 || date.getDay() === 6);
+                            }
+                        ]
+                    });
+                }
             }
         }
-        document.addEventListener('DOMContentLoaded', initAllocationPickers);
         $(document).ready(initAllocationPickers);
 
         //function sanitizeInput(el) {

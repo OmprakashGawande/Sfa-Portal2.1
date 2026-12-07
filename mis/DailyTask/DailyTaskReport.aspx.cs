@@ -27,11 +27,12 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
                 // Set default dates: 1st of current month to today
                 DateTime now = DateTime.Now;
                 DateTime firstDayOfMonth = new DateTime(now.Year, now.Month, 1);
-                txtFromDate.Text = firstDayOfMonth.ToString("dd/MM/yyyy", cult);
-                txtToDate.Text = now.ToString("dd/MM/yyyy", cult);
+                txtFromDate.Text = firstDayOfMonth.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+                txtToDate.Text = now.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
                 CheckUserRole();
                 FillPriority();
+                FillProjects();
 
                 // Generate Breadcrumb
                 try
@@ -101,9 +102,10 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
         try
         {
             ddlEmployee.Items.Clear();
-            DataSet dsEmp = objdb.ByProcedure("USP_TaskAllocation",
-                new string[] { "Flag" },
-                new string[] { "1" }, "ds");
+            string currentEmpId = Convert.ToString(ViewState["Emp_ID"]);
+            DataSet dsEmp = objdb.ByProcedure("USP_TaskAllocationEntry",
+                new string[] { "Flag", "EmpId" },
+                new string[] { "12", currentEmpId }, "ds");
 
             if (IsNullDataSet(dsEmp))
             {
@@ -112,6 +114,22 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
                 ddlEmployee.DataSource = dsEmp.Tables[0];
                 ddlEmployee.DataBind();
             }
+
+            // Safeguard: ensure currently logged-in manager/user is always selectable in the Employee dropdown
+            int loggedInId;
+            if (int.TryParse(currentEmpId, out loggedInId) && loggedInId > 0 && ddlEmployee.Items.FindByValue(currentEmpId) == null)
+            {
+                DataSet dsSelf = objdb.ByDataSet("SELECT Emp_ID, Emp_Name FROM tblHREmployee WHERE Emp_ID = " + loggedInId + " AND Emp_IsActive = 1");
+                if (IsNullDataSet(dsSelf))
+                {
+                    string selfName = Convert.ToString(dsSelf.Tables[0].Rows[0]["Emp_Name"]);
+                    if (!string.IsNullOrWhiteSpace(selfName))
+                    {
+                        ddlEmployee.Items.Add(new ListItem(selfName, currentEmpId));
+                    }
+                }
+            }
+
             ddlEmployee.Items.Insert(0, new ListItem("All Employees", "0"));
         }
         catch (Exception ex)
@@ -145,6 +163,31 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
         }
     }
 
+    private void FillProjects()
+    {
+        try
+        {
+            ddlProject.Items.Clear();
+            DataSet dsProject = objdb.ByProcedure("USP_TaskAllocation",
+                new string[] { "Flag" },
+                new string[] { "2" }, "ds");
+
+            if (IsNullDataSet(dsProject))
+            {
+                ddlProject.DataTextField = "Project_Name";
+                ddlProject.DataValueField = "Project_Id";
+                ddlProject.DataSource = dsProject.Tables[0];
+                ddlProject.DataBind();
+            }
+            ddlProject.Items.Insert(0, new ListItem("All Projects", "0"));
+        }
+        catch
+        {
+            ddlProject.Items.Clear();
+            ddlProject.Items.Insert(0, new ListItem("All Projects", "0"));
+        }
+    }
+
     private void LoadReport()
     {
         try
@@ -164,7 +207,7 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
             }
 
             DateTime fromDate, toDate;
-            string[] formats = new string[] { "dd/MM/yyyy", "d/M/yyyy" };
+            string[] formats = new string[] { "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy" };
 
             bool fromParsed = DateTime.TryParseExact(txtFromDate.Text.Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out fromDate) ||
                               DateTime.TryParse(txtFromDate.Text.Trim(), cult, DateTimeStyles.None, out fromDate);
@@ -206,15 +249,29 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
                 ? ddlPriority.SelectedValue
                 : null;
 
+            string projectIdToQuery = (ddlProject.SelectedValue != "0" && !string.IsNullOrEmpty(ddlProject.SelectedValue))
+                ? ddlProject.SelectedValue
+                : "0";
+
+            string fillStatusToQuery = !string.IsNullOrEmpty(ddlFilledStatus.SelectedValue)
+                ? ddlFilledStatus.SelectedValue
+                : "1";
+
+            hfExcelHeader.Value = (fillStatusToQuery == "2")
+                ? "Daily Task Report - Not Filled"
+                : "Daily Task Report - Filled";
+
             // 3. Query via USP_TaskAllocationEntry Flag 4
             ds = objdb.ByProcedure("USP_TaskAllocationEntry",
-                new string[] { "Flag", "EmpId", "PriorityId", "FromDate", "ToDate" },
+                new string[] { "Flag", "EmpId", "ProjectId", "PriorityId", "FromDate", "ToDate", "FillStatus" },
                 new string[] { 
                     "4", 
                     empIdToQuery, 
+                    projectIdToQuery,
                     priorityIdToQuery, 
                     fromDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture), 
-                    toDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture) 
+                    toDate.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture),
+                    fillStatusToQuery
                 }, "ds");
 
             gvReport.DataSource = null;
@@ -268,8 +325,8 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
     {
         DateTime now = DateTime.Now;
         DateTime firstDayOfMonth = new DateTime(now.Year, now.Month, 1);
-        txtFromDate.Text = firstDayOfMonth.ToString("dd/MM/yyyy", cult);
-        txtToDate.Text = now.ToString("dd/MM/yyyy", cult);
+        txtFromDate.Text = firstDayOfMonth.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
+        txtToDate.Text = now.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);
 
         if (ddlEmployee.Items.Count > 0)
         {
@@ -278,6 +335,14 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
         if (ddlPriority.Items.Count > 0)
         {
             ddlPriority.SelectedIndex = 0;
+        }
+        if (ddlProject.Items.Count > 0)
+        {
+            ddlProject.SelectedIndex = 0;
+        }
+        if (ddlFilledStatus.Items.Count > 0)
+        {
+            ddlFilledStatus.SelectedValue = "1";
         }
 
         lblMsg.Text = string.Empty;
@@ -354,10 +419,24 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
         {
             return "<span class='badge-status-pending text-nowrap'><i class='fa fa-clock-o me-1'></i>Pending</span>";
         }
+        else if (s.Equals("Not Filled", StringComparison.OrdinalIgnoreCase))
+        {
+            return "<span class='badge-status-pending text-nowrap'><i class='fa fa-times-circle me-1'></i>Not Filled</span>";
+        }
         else
         {
             return string.Format("<span class='badge bg-secondary text-nowrap'>{0}</span>", s);
         }
+    }
+
+    protected string GetWorkingHoursBadge(object workingHours)
+    {
+        string hrs = workingHours != null ? workingHours.ToString().Trim() : "";
+        if (string.IsNullOrEmpty(hrs) || hrs == "-" || hrs.Equals("NA", StringComparison.OrdinalIgnoreCase))
+        {
+            return "<span class='badge bg-light text-muted border text-nowrap'>-</span>";
+        }
+        return string.Format("<span class='badge bg-light-success text-success font-weight-bold fs-6 text-nowrap'>{0} Hrs</span>", hrs);
     }
 
     protected string GetQABadge(object qaName)

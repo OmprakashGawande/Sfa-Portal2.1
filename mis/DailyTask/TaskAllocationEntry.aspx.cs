@@ -26,11 +26,12 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
 
                 txtStartDate.Text = DateTime.Now.ToString("dd/MM/yyyy", cult);
                 txtEndDate.Text = DateTime.Now.ToString("dd/MM/yyyy", cult);
-                txtStartTime.Text = "01:30 PM";
+                txtStartTime.Text = "09:30 AM";
                 txtEndTime.Text = "05:30 PM";
-                txtWorkingHours.Text = "4.00 Hrs";
+                txtWorkingHours.Text = "8.00 Hrs";
 
                 FillProject();
+                FillRequirementPoint(false);
                 FillPriority();
                 FillAllocated(false);
                 InitializeTasksTable();
@@ -90,6 +91,13 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
         return lblMsg.Text;
     }
 
+    private bool IsOnSpotSelected()
+    {
+        string prioText = ddlPriority.SelectedItem != null ? ddlPriority.SelectedItem.Text.Trim() : "";
+        string prioVal = ddlPriority.SelectedValue;
+        return (prioVal == "4" || prioText.IndexOf("On-Spot", StringComparison.OrdinalIgnoreCase) >= 0);
+    }
+
     private void FillProject(bool isOnSpot = false)
     {
         try
@@ -101,34 +109,69 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
             DataSet dsProj = null;
             if (isOnSpot)
             {
-                // User Requirement: When 'On-Spot Allotment' is selected, show ALL active projects!
+                // When 'On-Spot Allotment' is selected, show ALL active projects
                 dsProj = USP_TaskAllocation(new string[] { "Flag" }, new string[] { "2" });
             }
             else
             {
-                // Get projects specifically allocated to this employee for the current date (only unfilled)
+                // Get projects having at least one unfilled allocated task for this employee
                 if (!string.IsNullOrEmpty(currentEmpId))
                 {
                     dsProj = USP_TaskAllocationEntry(new string[] { "Flag", "EmpId", "CreatedBy" }, new string[] { "8", currentEmpId, currentEmpId });
                 }
             }
 
-            // Exclude projects currently staged in the added tasks grid (only for regular allocations)
-            if (!isOnSpot && IsNullDataSet(dsProj))
+            // Exclude a regular project ONLY when ALL of its unfilled requirement points are already staged
+            if (!isOnSpot && ViewState["EditTaskEntryId"] == null && IsNullDataSet(dsProj))
             {
                 DataTable dtStaged = ViewState["TasksTable"] as DataTable;
                 if (dtStaged != null && dtStaged.Rows.Count > 0)
                 {
+                    System.Collections.Generic.HashSet<string> stagedAllocIds = new System.Collections.Generic.HashSet<string>();
+                    foreach (DataRow sRow in dtStaged.Rows)
+                    {
+                        string allocId = dtStaged.Columns.Contains("AllocationId") ? Convert.ToString(sRow["AllocationId"]).Trim() : "0";
+                        if (!string.IsNullOrEmpty(allocId) && allocId != "0")
+                        {
+                            stagedAllocIds.Add(allocId);
+                        }
+                    }
+
+                    DataSet dsAllReq = USP_TaskAllocationEntry(new string[] { "Flag", "EmpId", "CreatedBy", "ProjectId" }, new string[] { "15", currentEmpId, currentEmpId, "0" });
+                    System.Collections.Generic.Dictionary<string, int> remainingByProject = new System.Collections.Generic.Dictionary<string, int>();
+                    if (IsNullDataSet(dsAllReq))
+                    {
+                        DataSet dsWithProj = objdb.ByDataSet(
+                            "SELECT ta.AllocationId, ta.ProjectId FROM TrnTaskAllocation ta WHERE ta.EmployeeId = " + Convert.ToInt32(currentEmpId) +
+                            " AND ta.IsActive = 1 AND (CAST(ta.AllocationDate AS DATE) = CAST(GETDATE() AS DATE) OR CAST(ta.CreatedOn AS DATE) = CAST(GETDATE() AS DATE))");
+                        System.Collections.Generic.Dictionary<string, string> allocToProj = new System.Collections.Generic.Dictionary<string, string>();
+                        if (IsNullDataSet(dsWithProj))
+                        {
+                            foreach (DataRow apRow in dsWithProj.Tables[0].Rows)
+                            {
+                                allocToProj[Convert.ToString(apRow["AllocationId"])] = Convert.ToString(apRow["ProjectId"]);
+                            }
+                        }
+
+                        foreach (DataRow reqRow in dsAllReq.Tables[0].Rows)
+                        {
+                            string aId = Convert.ToString(reqRow["AllocationId"]).Trim();
+                            if (!stagedAllocIds.Contains(aId) && allocToProj.ContainsKey(aId))
+                            {
+                                string pKey = allocToProj[aId];
+                                if (!remainingByProject.ContainsKey(pKey)) remainingByProject[pKey] = 0;
+                                remainingByProject[pKey]++;
+                            }
+                        }
+                    }
+
                     for (int i = dsProj.Tables[0].Rows.Count - 1; i >= 0; i--)
                     {
                         string pId = dsProj.Tables[0].Rows[i]["Project_Id"].ToString();
-                        foreach (DataRow sRow in dtStaged.Rows)
+                        int remCount = remainingByProject.ContainsKey(pId) ? remainingByProject[pId] : 0;
+                        if (remCount <= 0)
                         {
-                            if (sRow["ProjectId"].ToString() == pId)
-                            {
-                                dsProj.Tables[0].Rows.RemoveAt(i);
-                                break;
-                            }
+                            dsProj.Tables[0].Rows.RemoveAt(i);
                         }
                     }
                 }
@@ -154,8 +197,118 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
             }
             else
             {
-                // User Requirement: Only current date allocated projects should appear. If none, do not show any project!
                 ddlProject.Items.Insert(0, new ListItem("No Project Allocated", "0"));
+            }
+        }
+        catch (Exception ex)
+        {
+            ErrorMsg(ex);
+        }
+    }
+
+    private void FillRequirementPoint(bool isOnSpot = false, string forceIncludeAllocId = null, string forceIncludeText = null)
+    {
+        try
+        {
+            ddlRequirementPoint.Items.Clear();
+            reqPointStar.Visible = !isOnSpot;
+
+            string currentEmpId = Convert.ToString(ViewState["Emp_ID"]);
+            string selectedProjId = ddlProject.SelectedValue;
+            System.Collections.Generic.Dictionary<string, string> reqNameMap = new System.Collections.Generic.Dictionary<string, string>();
+
+            if (isOnSpot)
+            {
+                // Not mandatory for On-Spot tasks; still allow optional selection if any exist
+                ddlRequirementPoint.Items.Insert(0, new ListItem("Optional (On-Spot)", "0"));
+                if (!string.IsNullOrEmpty(selectedProjId) && selectedProjId != "0" && !string.IsNullOrEmpty(currentEmpId))
+                {
+                    DataSet dsReqOpt = USP_TaskAllocationEntry(new string[] { "Flag", "EmpId", "CreatedBy", "ProjectId" }, new string[] { "15", currentEmpId, currentEmpId, selectedProjId });
+                    if (IsNullDataSet(dsReqOpt))
+                    {
+                        foreach (DataRow r in dsReqOpt.Tables[0].Rows)
+                        {
+                            string aId = Convert.ToString(r["AllocationId"]);
+                            string reqName = Convert.ToString(r["RequirementPoint"]);
+                            string disp = Convert.ToString(r["DisplayText"]);
+                            reqNameMap[aId] = reqName;
+                            ddlRequirementPoint.Items.Add(new ListItem(disp, aId));
+                        }
+                    }
+                }
+                ViewState["ReqPointNames"] = reqNameMap;
+                return;
+            }
+
+            if (string.IsNullOrEmpty(selectedProjId) || selectedProjId == "0" || string.IsNullOrEmpty(currentEmpId))
+            {
+                ddlRequirementPoint.Items.Insert(0, new ListItem("Select Requirement Point", "0"));
+                ViewState["ReqPointNames"] = reqNameMap;
+                return;
+            }
+
+            DataSet dsReq = USP_TaskAllocationEntry(new string[] { "Flag", "EmpId", "CreatedBy", "ProjectId" }, new string[] { "15", currentEmpId, currentEmpId, selectedProjId });
+
+            System.Collections.Generic.HashSet<string> stagedAllocIds = new System.Collections.Generic.HashSet<string>();
+            if (ViewState["EditTaskEntryId"] == null)
+            {
+                DataTable dtStaged = ViewState["TasksTable"] as DataTable;
+                if (dtStaged != null && dtStaged.Rows.Count > 0 && dtStaged.Columns.Contains("AllocationId"))
+                {
+                    foreach (DataRow sRow in dtStaged.Rows)
+                    {
+                        string sa = Convert.ToString(sRow["AllocationId"]).Trim();
+                        if (!string.IsNullOrEmpty(sa) && sa != "0")
+                        {
+                            stagedAllocIds.Add(sa);
+                        }
+                    }
+                }
+            }
+
+            int addedCount = 0;
+            if (IsNullDataSet(dsReq))
+            {
+                foreach (DataRow r in dsReq.Tables[0].Rows)
+                {
+                    string aId = Convert.ToString(r["AllocationId"]).Trim();
+                    if (stagedAllocIds.Contains(aId) && aId != forceIncludeAllocId)
+                    {
+                        continue;
+                    }
+                    string reqName = Convert.ToString(r["RequirementPoint"]);
+                    string disp = Convert.ToString(r["DisplayText"]);
+                    reqNameMap[aId] = reqName;
+                    ddlRequirementPoint.Items.Add(new ListItem(disp, aId));
+                    addedCount++;
+                }
+            }
+
+            if (!string.IsNullOrEmpty(forceIncludeAllocId) && forceIncludeAllocId != "0" && ddlRequirementPoint.Items.FindByValue(forceIncludeAllocId) == null)
+            {
+                string fText = !string.IsNullOrWhiteSpace(forceIncludeText) ? forceIncludeText : ("Requirement #" + forceIncludeAllocId);
+                reqNameMap[forceIncludeAllocId] = fText;
+                ddlRequirementPoint.Items.Add(new ListItem(fText, forceIncludeAllocId));
+                addedCount++;
+            }
+
+            ViewState["ReqPointNames"] = reqNameMap;
+
+            if (addedCount > 0)
+            {
+                ddlRequirementPoint.Items.Insert(0, new ListItem("Select Requirement Point", "0"));
+                if (addedCount == 1)
+                {
+                    ddlRequirementPoint.SelectedIndex = 1;
+                }
+                else
+                {
+                    ddlRequirementPoint.SelectedIndex = 0;
+                }
+            }
+            else
+            {
+                ddlRequirementPoint.Items.Insert(0, new ListItem("No Requirement Point Allocated", "0"));
             }
         }
         catch (Exception ex)
@@ -168,10 +321,21 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
     {
         try
         {
-            string selectedPriorityText = ddlPriority.SelectedItem != null ? ddlPriority.SelectedItem.Text.Trim() : "";
-            string selectedPriorityVal = ddlPriority.SelectedValue;
-            bool isOnSpot = (selectedPriorityVal == "4" || selectedPriorityText.IndexOf("On-Spot", StringComparison.OrdinalIgnoreCase) >= 0);
+            bool isOnSpot = IsOnSpotSelected();
+            FillRequirementPoint(isOnSpot);
+            FillAllocated(isOnSpot);
+        }
+        catch (Exception ex)
+        {
+            ErrorMsg(ex);
+        }
+    }
 
+    protected void ddlRequirementPoint_SelectedIndexChanged(object sender, EventArgs e)
+    {
+        try
+        {
+            bool isOnSpot = IsOnSpotSelected();
             FillAllocated(isOnSpot);
         }
         catch (Exception ex)
@@ -218,7 +382,12 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
             {
                 // PMs from unfilled tasks allocated to employee for current date
                 string selectedProjId = ddlProject.SelectedValue;
-                if (!string.IsNullOrEmpty(selectedProjId) && selectedProjId != "0")
+                string selectedAllocId = ddlRequirementPoint.SelectedValue;
+                if (!string.IsNullOrEmpty(selectedAllocId) && selectedAllocId != "0" && !string.IsNullOrEmpty(selectedProjId) && selectedProjId != "0")
+                {
+                    dsAlloc = USP_TaskAllocationEntry(new string[] { "Flag", "EmpId", "CreatedBy", "ProjectId", "AllocationId" }, new string[] { "5", currentEmpId, currentEmpId, selectedProjId, selectedAllocId });
+                }
+                else if (!string.IsNullOrEmpty(selectedProjId) && selectedProjId != "0")
                 {
                     dsAlloc = USP_TaskAllocationEntry(new string[] { "Flag", "EmpId", "CreatedBy", "ProjectId" }, new string[] { "5", currentEmpId, currentEmpId, selectedProjId });
                 }
@@ -292,6 +461,13 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                 ddlProject.SelectedValue = prevProj;
             }
 
+            string prevReq = ddlRequirementPoint.SelectedValue;
+            FillRequirementPoint(isOnSpot);
+            if (!string.IsNullOrEmpty(prevReq) && ddlRequirementPoint.Items.FindByValue(prevReq) != null)
+            {
+                ddlRequirementPoint.SelectedValue = prevReq;
+            }
+
             string prevAllocated = ddlAllocated.SelectedValue;
             FillAllocated(isOnSpot);
             if (!string.IsNullOrEmpty(prevAllocated) && ddlAllocated.Items.FindByValue(prevAllocated) != null)
@@ -328,6 +504,8 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
         dt.Columns.Add("Id", typeof(int));
         dt.Columns.Add("ProjectId", typeof(string));
         dt.Columns.Add("ProjectName", typeof(string));
+        dt.Columns.Add("AllocationId", typeof(string));
+        dt.Columns.Add("RequirementPoint", typeof(string));
         dt.Columns.Add("StartDate", typeof(string));
         dt.Columns.Add("StartTime", typeof(string));
         dt.Columns.Add("Allocated", typeof(string));
@@ -450,10 +628,17 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
         {
             lblMsg.Text = string.Empty;
 
+            bool curIsOnSpot = IsOnSpotSelected();
+
             // 1. Validation for Required Fields
             if (ddlProject.SelectedValue == "0" || string.IsNullOrEmpty(ddlProject.SelectedValue))
             {
                 WarningMsg("Please select Project Name.");
+                return;
+            }
+            if (!curIsOnSpot && (string.IsNullOrEmpty(ddlRequirementPoint.SelectedValue) || ddlRequirementPoint.SelectedValue == "0"))
+            {
+                WarningMsg("Please select Requirement Point (or choose On-Spot Allotment priority if task was not allocated).");
                 return;
             }
             if (string.IsNullOrWhiteSpace(txtStartDate.Text))
@@ -548,6 +733,25 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                 }
             }
 
+            string selectedAllocId = !string.IsNullOrEmpty(ddlRequirementPoint.SelectedValue) ? ddlRequirementPoint.SelectedValue : "0";
+            string selectedReqPointName = "-";
+            if (selectedAllocId != "0")
+            {
+                System.Collections.Generic.Dictionary<string, string> reqMap = ViewState["ReqPointNames"] as System.Collections.Generic.Dictionary<string, string>;
+                if (reqMap != null && reqMap.ContainsKey(selectedAllocId))
+                {
+                    selectedReqPointName = reqMap[selectedAllocId];
+                }
+                else if (ddlRequirementPoint.SelectedItem != null)
+                {
+                    selectedReqPointName = System.Text.RegularExpressions.Regex.Replace(ddlRequirementPoint.SelectedItem.Text, @"\s*\(\d{2}:\d{2}\s+Hrs\)$", "").Trim();
+                }
+            }
+            else if (curIsOnSpot)
+            {
+                selectedReqPointName = "On-Spot";
+            }
+
             // If in Edit Mode, update the database record directly
             if (ViewState["EditTaskEntryId"] != null)
             {
@@ -555,7 +759,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
 
                 ds = objdb.ByProcedure("USP_TaskAllocationEntry",
                     new string[] { 
-                        "Flag", "TaskEntryId", "ProjectId", "ProjectName", "StartDate", "StartTime", 
+                        "Flag", "TaskEntryId", "ProjectId", "ProjectName", "AllocationId", "RequirementPoint", "StartDate", "StartTime", 
                         "Allocated", "PriorityId", "Priority", "TicketType", 
                         "EndDate", "EndTime", "WorkingHours", "TaskStatus", 
                         "Remark"
@@ -565,6 +769,8 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                         editId,
                         ddlProject.SelectedValue,
                         ddlProject.SelectedItem.Text,
+                        selectedAllocId,
+                        selectedReqPointName,
                         startDateTime.ToString("dd/MM/yyyy"),
                         txtStartTime.Text.Trim(),
                         ddlAllocated.SelectedItem != null ? ddlAllocated.SelectedItem.Text : "",
@@ -580,10 +786,11 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
 
                 if (IsNullDataSet(ds) && Convert.ToString(ds.Tables[0].Rows[0]["Stat"]).Equals("Ok"))
                 {
-                    SuccessMsg(string.Format("Task #{0} for '{1}' updated successfully!", editId, ddlProject.SelectedItem.Text));
+                    string updatedProjectName = ddlProject.SelectedItem != null ? ddlProject.SelectedItem.Text : "";
                     ResetEditMode();
                     btnClearInput_Click(sender, e);
                     LoadSavedHistory();
+                    SuccessMsg(string.Format("Task #{0} for '{1}' updated successfully!", editId, updatedProjectName));
                 }
                 else
                 {
@@ -631,10 +838,24 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                 dt = ViewState["TasksTable"] as DataTable;
             }
 
+            if (selectedAllocId != "0" && dt.Columns.Contains("AllocationId"))
+            {
+                foreach (DataRow exRow in dt.Rows)
+                {
+                    if (Convert.ToString(exRow["AllocationId"]) == selectedAllocId)
+                    {
+                        WarningMsg("This Requirement Point is already added to the list.");
+                        return;
+                    }
+                }
+            }
+
             DataRow newRow = dt.NewRow();
             newRow["Id"] = dt.Rows.Count + 1;
             newRow["ProjectId"] = ddlProject.SelectedValue;
             newRow["ProjectName"] = ddlProject.SelectedItem.Text;
+            newRow["AllocationId"] = selectedAllocId;
+            newRow["RequirementPoint"] = selectedReqPointName;
             newRow["StartDate"] = startDateTime.ToString("dd/MM/yyyy");
             newRow["StartTime"] = txtStartTime.Text.Trim();
             newRow["Allocated"] = ddlAllocated.SelectedItem != null ? ddlAllocated.SelectedItem.Text : "";
@@ -654,12 +875,9 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
             BindStagedGrid();
             SuccessMsg(string.Format("Task for '{0}' added to list successfully ({1:0.00} Hrs).", ddlProject.SelectedItem.Text, currentTaskHours));
 
-            // Refresh available projects and managers (staged project is removed)
-            string curPriorityText = ddlPriority.SelectedItem != null ? ddlPriority.SelectedItem.Text.Trim() : "";
-            string curPriorityVal = ddlPriority.SelectedValue;
-            bool curIsOnSpot = (curPriorityVal == "4" || curPriorityText.IndexOf("On-Spot", StringComparison.OrdinalIgnoreCase) >= 0);
-
+            // Refresh available projects, requirement points, and managers (stays visible until all project tasks are staged/filled)
             FillProject(curIsOnSpot);
+            FillRequirementPoint(curIsOnSpot);
             FillAllocated(curIsOnSpot);
 
             // Reset specific fields for convenient next entry
@@ -698,6 +916,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                     ViewState["TasksTable"] = dt;
                     BindStagedGrid();
                     FillProject(rmIsOnSpot);
+                    FillRequirementPoint(rmIsOnSpot);
                     FillAllocated(rmIsOnSpot);
 
                     SuccessMsg(string.Format("Removed task for '{0}' ({1:0.00} Hrs).", projectName, hours));
@@ -735,7 +954,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                 {
                     ds = objdb.ByProcedure("USP_TaskAllocationEntry",
                         new string[] { 
-                            "Flag", "ProjectId", "ProjectName", "StartDate", "StartTime", 
+                            "Flag", "ProjectId", "ProjectName", "AllocationId", "RequirementPoint", "StartDate", "StartTime", 
                             "Allocated", "PriorityId", "Priority", "TicketType", 
                             "EndDate", "EndTime", "WorkingHours", "TaskStatus", 
                             "Remark", "CreatedBy", "CreatedByIp" 
@@ -744,6 +963,8 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                             "1", 
                             row["ProjectId"].ToString(),
                             row["ProjectName"].ToString(),
+                            dt.Columns.Contains("AllocationId") ? row["AllocationId"].ToString() : "0",
+                            dt.Columns.Contains("RequirementPoint") ? row["RequirementPoint"].ToString() : "",
                             row["StartDate"].ToString(),
                             row["StartTime"].ToString(),
                             row["Allocated"].ToString(),
@@ -779,16 +1000,31 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
 
             if (savedCount > 0)
             {
-                SuccessMsg(string.Format("Thank You! Successfully saved {0} of {1} task(s) to the database.", savedCount, dt.Rows.Count));
+                int totalCount = dt.Rows.Count;
+                string successText;
+                if (totalCount == 1)
+                {
+                    successText = "Daily task saved successfully!";
+                }
+                else if (savedCount == totalCount)
+                {
+                    successText = string.Format("All {0} daily tasks saved successfully!", savedCount);
+                }
+                else
+                {
+                    successText = string.Format("{0} of {1} daily tasks saved successfully.", savedCount, totalCount);
+                }
                 InitializeTasksTable();
-                FillProject();
-                FillAllocated(false);
                 btnClearInput_Click(sender, e);
                 LoadSavedHistory();
+                SuccessMsg(successText);
+                string safeJsMsg = System.Web.HttpUtility.JavaScriptStringEncode(successText);
+                ScriptManager.RegisterStartupScript(this, this.GetType(), "showSaveSuccessPopup",
+                    "setTimeout(function(){ showSuccessPopup('" + safeJsMsg + "'); }, 150);", true);
             }
             else
             {
-                WarningMsg("Could not save tasks. Please ensure the database table 'Tbl_TaskAllocationEntry' and procedure 'USP_TaskAllocationEntry' have been created. Error: " + lastError);
+                WarningMsg("Unable to save task(s). " + lastError);
             }
         }
         catch (Exception ex)
@@ -853,18 +1089,34 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                         ddlPriority.Items.FindByText(prioName).Selected = true;
                     }
 
-                    // 2. Fill Project & Allocated dropdowns based on priority (On-Spot vs Normal)
+                    // 2. Fill Project, Requirement Point & Allocated dropdowns based on priority (On-Spot vs Normal)
                     bool isOnSpot = (prioName.ToLower().Contains("on-spot") || (ddlPriority.SelectedItem != null && ddlPriority.SelectedItem.Text.ToLower().Contains("on-spot")));
                     FillProject(isOnSpot);
-                    FillAllocated(isOnSpot);
 
                     // 3. Project
                     string projId = row["ProjectId"].ToString();
+                    string projName = row["ProjectName"].ToString();
+                    if (!string.IsNullOrEmpty(projId) && projId != "0" && ddlProject.Items.FindByValue(projId) == null)
+                    {
+                        ddlProject.Items.Add(new ListItem(projName, projId));
+                    }
                     if (ddlProject.Items.FindByValue(projId) != null)
                     {
                         ddlProject.ClearSelection();
                         ddlProject.SelectedValue = projId;
                     }
+
+                    // 3b. Requirement Point
+                    string editAllocId = row.Table.Columns.Contains("AllocationId") ? Convert.ToString(row["AllocationId"]) : "0";
+                    string editReqPoint = row.Table.Columns.Contains("RequirementPoint") ? Convert.ToString(row["RequirementPoint"]) : "";
+                    FillRequirementPoint(isOnSpot, editAllocId, editReqPoint);
+                    if (!string.IsNullOrEmpty(editAllocId) && ddlRequirementPoint.Items.FindByValue(editAllocId) != null)
+                    {
+                        ddlRequirementPoint.ClearSelection();
+                        ddlRequirementPoint.SelectedValue = editAllocId;
+                    }
+
+                    FillAllocated(isOnSpot);
 
                     // 4. Dates and Times
                     txtStartDate.Text = row["StartDate"].ToString();
@@ -993,6 +1245,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
     {
         ResetEditMode();
         FillProject();
+        FillRequirementPoint(false);
         FillAllocated(false);
         ddlPriority.SelectedIndex = 0;
         ddlTicketType.SelectedIndex = 0;
@@ -1002,9 +1255,9 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
         txtRemark.CssClass = txtRemark.CssClass.Replace("text-high-priority", "").Trim();
         txtStartDate.Text = DateTime.Now.ToString("dd/MM/yyyy");
         txtEndDate.Text = DateTime.Now.ToString("dd/MM/yyyy");
-        txtStartTime.Text = "01:30 PM";
+        txtStartTime.Text = "09:30 AM";
         txtEndTime.Text = "05:30 PM";
-        txtWorkingHours.Text = "4.00 Hrs";
+        txtWorkingHours.Text = "8.00 Hrs";
         lblMsg.Text = string.Empty;
     }
 

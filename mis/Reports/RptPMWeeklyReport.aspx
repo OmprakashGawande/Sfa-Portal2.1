@@ -1,4 +1,4 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/mis/MainMaster.master" AutoEventWireup="true" CodeFile="RptPMWeeklyReport.aspx.cs" Inherits="mis_Reports_RptPMWeeklyReport" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/mis/MainMaster.master" AutoEventWireup="true" CodeFile="RptPMWeeklyReport.aspx.cs" Inherits="mis_Reports_RptPMWeeklyReport" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="ContentHeader" runat="Server">
 </asp:Content>
@@ -56,10 +56,10 @@
                         </div>
                         <hr />
 
-                        <div class="col-xl-3" runat="server">
-                            <div class="form-group">
-                                <asp:Button runat="server" CssClass="btn btn-block btn-outline-success" ID="btnSave" Text="Save" OnClick="btnSave_Click" ValidationGroup="Save" />
-                                <a href="RptPMWeeklyReport.aspx" class="btn btn-block   btn-outline-danger">Clear</a>
+                        <div class="row mt-3">
+                            <div class="col-12 d-flex gap-2">
+                                <asp:Button runat="server" CssClass="btn btn-outline-success px-4" ID="btnSave" Text="Search" OnClick="btnSave_Click" ValidationGroup="Save" />
+                                <a href="RptPMWeeklyReport.aspx" class="btn btn-outline-danger px-4">Clear</a>
                             </div>
                         </div>
                     </div>
@@ -313,6 +313,8 @@
                                         <button
                                             type="button"
                                             class="btn btn-secondary"
+                                            data-bs-dismiss="modal"
+                                            data-dismiss="modal"
                                             onclick="closePopup('#AddModuleModal')">
                                             Close
                                         </button>
@@ -328,15 +330,27 @@
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentFooter" runat="Server">
     <script>
-        document.addEventListener('DOMContentLoaded', function () {
-            var modal = document.getElementById('ModalPMData');
+        function closePopup(modalId) {
+            var selector = modalId || '#AddModuleModal';
+            var modalEl = document.querySelector(selector);
+            if (modalEl && window.bootstrap && bootstrap.Modal) {
+                var instance = bootstrap.Modal.getInstance(modalEl);
+                if (instance) instance.hide();
+            }
+            if (window.jQuery && $.fn.modal) {
+                $(selector).modal('hide');
+            }
+        }
 
-            modal.addEventListener('shown.bs.modal', function () {
-                // Agar datatable already initialized hai
-                if ($.fn.DataTable.isDataTable('#<%= gvPMWeeklyReport.ClientID %>')) {
-                    $('#<%= gvPMWeeklyReport.ClientID %>').DataTable().columns.adjust().draw();
-                }
-            });
+        document.addEventListener('DOMContentLoaded', function () {
+            var modal = document.getElementById('AddModuleModal');
+            if (modal) {
+                modal.addEventListener('shown.bs.modal', function () {
+                    if (window.jQuery && $.fn.DataTable && $.fn.DataTable.isDataTable('#<%= gvPMWeeklyReport.ClientID %>')) {
+                        $('#<%= gvPMWeeklyReport.ClientID %>').DataTable().columns.adjust().draw();
+                    }
+                });
+            }
         });
     </script>
     <script>
@@ -402,8 +416,11 @@
 
     <script>
         $(document).ready(function () {
-            // Main page DataTable
-            initCustomDataTable('.datatable', 'Project Manager Weekly Report', 'Project Manager Weekly Report', [12, 13]);
+            if (typeof initCustomDataTable === 'function') {
+                if ($('.datatable tbody tr').length > 0 && $('.datatable tbody td').length > 1) {
+                    initCustomDataTable('.datatable', 'Project Manager Weekly Report', 'Project Manager Weekly Report', [12, 13]);
+                }
+            }
         });
     </script>
 </asp:Content>

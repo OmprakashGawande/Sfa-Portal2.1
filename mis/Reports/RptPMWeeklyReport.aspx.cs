@@ -1,4 +1,4 @@
-﻿using DocumentFormat.OpenXml.Spreadsheet;
+using DocumentFormat.OpenXml.Spreadsheet;
 using System;
 using System.Data;
 using System.Globalization;
@@ -23,8 +23,8 @@ public partial class mis_Reports_RptPMWeeklyReport : System.Web.UI.Page
                 DateTime start = today.AddDays(-(int)today.DayOfWeek + (int)DayOfWeek.Monday);
                 if (today.DayOfWeek == DayOfWeek.Sunday) start = today.AddDays(-6);
 
-                txtFromDate.Text = start.ToString("dd/MM/yyyy");        // Monday
-                txtToDate.Text = start.AddDays(4).ToString("dd/MM/yyyy"); // Friday
+                txtFromDate.Text = start.ToString("dd/MM/yyyy", CultureInfo.InvariantCulture);        // Monday
+                txtToDate.Text = start.AddDays(4).ToString("dd/MM/yyyy", CultureInfo.InvariantCulture); // Friday
 
                 string currentPath = Request.Url.AbsolutePath.Substring(Request.Url.AbsolutePath.LastIndexOf("/") + 1);
                 ((MainMaster)this.Master).GenerateBreadcrumb(currentPath);
@@ -46,8 +46,26 @@ public partial class mis_Reports_RptPMWeeklyReport : System.Web.UI.Page
         try
         {
             lblMsg.Text = string.Empty;
-            string FromDate = txtFromDate.Text != "" ? Convert.ToDateTime(txtFromDate.Text, cult).ToString("yyyy/MM/dd") : "";
-            string ToDate = txtToDate.Text != "" ? Convert.ToDateTime(txtToDate.Text, cult).ToString("yyyy/MM/dd") : "";
+            DateTime fromDt, toDt;
+            string[] formats = new string[] { "dd/MM/yyyy", "d/M/yyyy", "dd-MM-yyyy", "d-M-yyyy" };
+            bool fromOk = DateTime.TryParseExact(txtFromDate.Text.Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out fromDt) ||
+                          DateTime.TryParse(txtFromDate.Text.Trim(), cult, DateTimeStyles.None, out fromDt);
+            bool toOk = DateTime.TryParseExact(txtToDate.Text.Trim(), formats, CultureInfo.InvariantCulture, DateTimeStyles.None, out toDt) ||
+                        DateTime.TryParse(txtToDate.Text.Trim(), cult, DateTimeStyles.None, out toDt);
+
+            if (!fromOk || !toOk)
+            {
+                lblMsg.Text = objdb.Alert("fa-warning", "alert-warning", "Warning!", "Please enter valid From Date and To Date (DD/MM/YYYY).");
+                return;
+            }
+            if (fromDt > toDt)
+            {
+                lblMsg.Text = objdb.Alert("fa-warning", "alert-warning", "Warning!", "From Date cannot be greater than To Date.");
+                return;
+            }
+
+            string FromDate = fromDt.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
+            string ToDate = toDt.ToString("yyyy/MM/dd", CultureInfo.InvariantCulture);
 
             DataSet ds = objdb.ByProcedure("Usp_PMWeeklyReportInsertUpdate",
                 new string[] { "Flag", "FromDate", "ToDate" },
@@ -59,7 +77,6 @@ public partial class mis_Reports_RptPMWeeklyReport : System.Web.UI.Page
                 gvPMWeeklyReport.DataSource = ds.Tables[0];
                 gvPMWeeklyReport.DataBind();
                 Datatable();
-
             }
             else
             {
@@ -70,7 +87,6 @@ public partial class mis_Reports_RptPMWeeklyReport : System.Web.UI.Page
         }
         catch (Exception ex)
         {
-
             ErrorMsg(ex);
         }
     }
@@ -492,7 +508,7 @@ public partial class mis_Reports_RptPMWeeklyReport : System.Web.UI.Page
             //Datatable();
         }
 
-        string script1 = "var myModal = new bootstrap.Modal(document.getElementById('AddModuleModal')); myModal.show();";
+        string script1 = "if (window.bootstrap && bootstrap.Modal) { bootstrap.Modal.getOrCreateInstance(document.getElementById('AddModuleModal')).show(); } else { $('#AddModuleModal').modal('show'); }";
         Page.ClientScript.RegisterStartupScript(this.GetType(), "ShowAddModuleModal", script1, true);
        
 

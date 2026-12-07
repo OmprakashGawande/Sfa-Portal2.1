@@ -1,4 +1,4 @@
-﻿<%@ Page Title="" Language="C#" MasterPageFile="~/mis/MainMaster.master" AutoEventWireup="true" CodeFile="PMWeeklyReport.aspx.cs" Inherits="mis_DailyTask_PMWeeklyReport" %>
+<%@ Page Title="" Language="C#" MasterPageFile="~/mis/MainMaster.master" AutoEventWireup="true" CodeFile="PMWeeklyReport.aspx.cs" Inherits="mis_DailyTask_PMWeeklyReport" %>
 
 <asp:Content ID="Content1" ContentPlaceHolderID="ContentHeader" runat="Server">
 </asp:Content>
@@ -6,33 +6,21 @@
     <div class="container-fluid">
         <%--Confirmation Modal Start --%>
         <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
-            <div style="display: table; height: 100%; width: 100%;">
-                <div class="modal-dialog" style="width: 340px; display: table-cell; vertical-align: middle;">
-                    <div class="modal-content" style="width: inherit; height: inherit; margin: 0 auto;">
-                        <div class="modal-header" style="background-color: #d7c9988c;">
-
-                            <span class="modal-title f-15" style="float: left;" id="myModalLabel">Confirmation</span>
-                            <button type="button" class="btn-close py-0 white" data-bs-dismiss="modal" aria-label="Close" data-dismiss="modal">
-                            </button>
-                        </div>
-                        <div class="clearfix"></div>
-                        <div class="modal-body">
-                            <p>
-                                <%--<img src="../assets/images/question-circle.png" width="30" />--%>&nbsp;&nbsp; 
-                           <i class="fa fa-question-circle"></i>
-                                <asp:Label ID="lblPopupAlert" runat="server"></asp:Label>
-                            </p>
-                        </div>
-                        <div class="modal-footer">
-                            <asp:Button runat="server" CssClass="btn btn-success" Text="Yes" ID="btnYes" OnClick="btnSave_Click" />
-                            <button
-                                type="button"
-                                class="btn btn-secondary"
-                                onclick="closePopup('#myModal')">
-                                No
-                            </button>
-                        </div>
-                        <div class="clearfix"></div>
+            <div class="modal-dialog modal-dialog-centered modal-sm">
+                <div class="modal-content">
+                    <div class="modal-header" style="background-color: #d7c9988c;">
+                        <h6 class="modal-title f-15 mb-0" id="myModalLabel">Confirmation</h6>
+                        <button type="button" class="btn-close" data-bs-dismiss="modal" data-dismiss="modal" aria-label="Close" onclick="closePopup('#myModal')"></button>
+                    </div>
+                    <div class="modal-body">
+                        <p class="mb-0">
+                            <i class="fa fa-question-circle me-1"></i>
+                            <asp:Label ID="lblPopupAlert" runat="server"></asp:Label>
+                        </p>
+                    </div>
+                    <div class="modal-footer">
+                        <asp:Button runat="server" CssClass="btn btn-success" Text="Yes" ID="btnYes" OnClick="btnSave_Click" CausesValidation="false" />
+                        <button type="button" class="btn btn-secondary" data-bs-dismiss="modal" data-dismiss="modal" onclick="closePopup('#myModal')">No</button>
                     </div>
                 </div>
             </div>
@@ -211,7 +199,7 @@
                                             ErrorMessage="Please Enter Reason."
                                             ForeColor="Red"
                                             Text="<i class='fa fa-exclamation-circle' title='Please Enter Reason.'></i>"
-                                            ControlToValidate="txtTotalTask"
+                                            ControlToValidate="txtTOReason"
                                             Display="Dynamic"
                                             runat="server" />
                                     </span>
@@ -639,10 +627,10 @@
                         </div>
                         <hr />
 
-                        <div class="col-xl-3" runat="server">
-                            <div class="form-group">
-                                <asp:Button runat="server" CssClass="btn btn-block btn-outline-success" ID="btnSave" Text="Save" OnClientClick="return ValidatePage()" ValidationGroup="Save" />
-                                <a href="PMWeeklyReport.aspx" class="btn btn-block   btn-outline-danger">Clear</a>
+                        <div class="row mt-3">
+                            <div class="col-12 d-flex gap-2">
+                                <asp:Button runat="server" CssClass="btn btn-outline-success px-4" ID="btnSave" Text="Save" OnClientClick="return ValidatePage();" ValidationGroup="Save" />
+                                <a href="PMWeeklyReport.aspx" class="btn btn-outline-danger px-4">Clear</a>
                             </div>
                         </div>
                     </div>
@@ -840,25 +828,48 @@
 </asp:Content>
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentFooter" runat="Server">
     <script>
+        function openConfirmModal() {
+            var modalEl = document.getElementById('myModal');
+            if (!modalEl) return;
+            if (window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            } else if (window.jQuery && $.fn.modal) {
+                $('#myModal').modal('show');
+            }
+        }
+
+        function closePopup(modalId) {
+            var selector = modalId || '#myModal';
+            var modalEl = document.querySelector(selector);
+            if (modalEl && window.bootstrap && bootstrap.Modal) {
+                var instance = bootstrap.Modal.getInstance(modalEl);
+                if (instance) instance.hide();
+            }
+            if (window.jQuery && $.fn.modal) {
+                $(selector).modal('hide');
+            }
+        }
+
         function ValidatePage() {
-
+            var isValid = true;
             if (typeof (Page_ClientValidate) == 'function') {
-                Page_ClientValidate('Save');
+                isValid = Page_ClientValidate('Save');
+            } else if (typeof (Page_IsValid) !== 'undefined') {
+                isValid = Page_IsValid;
             }
 
-            if (Page_IsValid) {
-
-                if (document.getElementById('<%=btnSave.ClientID%>').value.trim() == "Update") {
-                    document.getElementById('<%=lblPopupAlert.ClientID%>').textContent = "Are you sure you want to Update this record?";
-                    $('#myModal').modal('show');
-                    return false;
+            if (isValid) {
+                var btnSaveEl = document.getElementById('<%=btnSave.ClientID%>');
+                var lblAlertEl = document.getElementById('<%=lblPopupAlert.ClientID%>');
+                var btnText = btnSaveEl ? btnSaveEl.value.trim() : 'Save';
+                if (lblAlertEl) {
+                    lblAlertEl.textContent = (btnText === 'Update')
+                        ? 'Are you sure you want to Update this record?'
+                        : 'Are you sure you want to Save this record?';
                 }
-                if (document.getElementById('<%=btnSave.ClientID%>').value.trim() == "Save") {
-                    document.getElementById('<%=lblPopupAlert.ClientID%>').textContent = "Are you sure you want to Save this record?";
-                    $('#myModal').modal('show');
-                    return false;
-                }
+                openConfirmModal();
             }
+            return false;
         }
         function sanitizeInput(el) {
             // sirf digit lo
@@ -878,26 +889,30 @@
 
         document.addEventListener("DOMContentLoaded", function () {
             var txt = document.getElementById("<%= txtTeamUtilization.ClientID %>");
+            if (txt) {
+                txt.addEventListener("input", function () {
+                    // सिर्फ digits और वैकल्पिक % चिन्ह की अनुमति
+                    this.value = this.value.replace(/[^0-9%]/g, '');
 
-            txt.addEventListener("input", function () {
-                // सिर्फ digits और वैकल्पिक % चिन्ह की अनुमति
-                this.value = this.value.replace(/[^0-9%]/g, '');
+                    // अगर यूजर ने % लगाया है तो सिर्फ एक बार आने दे और आख़िर में ही हो
+                    this.value = this.value.replace(/(%.+)/g, '%');
 
-                // अगर यूजर ने % लगाया है तो सिर्फ एक बार आने दे और आख़िर में ही हो
-                this.value = this.value.replace(/(%.+)/g, '%');
-
-                // सिर्फ 0-100 तक की वैल्यू allow करे
-                let val = this.value.replace('%', '');
-                if (val !== "" && Number(val) > 100) {
-                    this.value = "100%";
-                }
-            });
+                    // सिर्फ 0-100 तक की वैल्यू allow करे
+                    let val = this.value.replace('%', '');
+                    if (val !== "" && Number(val) > 100) {
+                        this.value = "100%";
+                    }
+                });
+            }
         });
     </script>
     <script>
         $(document).ready(function () {
-            // Main page DataTable
-            initCustomDataTable('.datatable', 'Project Manager Weekly Report', 'Project Manager Weekly Report');
+            if (typeof initCustomDataTable === 'function') {
+                if ($('.datatable tbody tr').length > 0 && $('.datatable tbody td').length > 1) {
+                    initCustomDataTable('.datatable', 'Project Manager Weekly Report', 'Project Manager Weekly Report');
+                }
+            }
         });
     </script>
 </asp:Content>

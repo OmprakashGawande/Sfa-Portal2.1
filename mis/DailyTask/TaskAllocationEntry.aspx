@@ -106,9 +106,9 @@
         /* Compact Timepicker Popup (Leaves Date Calendar intact) */
         .flatpickr-calendar.noCalendar,
         .flatpickr-calendar.hasTime.noCalendar {
-            width: 175px !important;
-            min-width: 175px !important;
-            max-width: 175px !important;
+            width: 220px !important;
+            min-width: 220px !important;
+            max-width: 220px !important;
             box-shadow: 0 4px 15px rgba(0, 0, 0, 0.18) !important;
             border-radius: 8px !important;
             border: 1px solid #ced4da !important;
@@ -117,18 +117,21 @@
         }
 
             .flatpickr-calendar.noCalendar .flatpickr-time {
-                height: 40px !important;
-                max-height: 40px !important;
-                line-height: 40px !important;
+                height: 42px !important;
+                max-height: 42px !important;
+                line-height: 42px !important;
                 display: flex !important;
                 align-items: center !important;
                 justify-content: space-between !important;
-                padding: 0 2px !important;
+                padding: 0 4px !important;
+                overflow: visible !important;
             }
 
         /* Make Hours & Minutes Arrows Always Visible */
         .flatpickr-time .numInputWrapper {
             height: 34px !important;
+            flex: 1 1 54px !important;
+            min-width: 54px !important;
             border: 1px solid rgba(0, 0, 0, 0.15) !important;
             border-radius: 4px !important;
             background: #fff !important;
@@ -158,12 +161,16 @@
         .flatpickr-time .flatpickr-am-pm {
             position: relative !important;
             display: inline-flex !important;
+            visibility: visible !important;
+            opacity: 1 !important;
             align-items: center !important;
             justify-content: center !important;
             font-weight: 700 !important;
             font-size: 13px !important;
             cursor: pointer !important;
-            width: 48px !important;
+            flex: 0 0 56px !important;
+            width: 56px !important;
+            min-width: 56px !important;
             height: 34px !important;
             line-height: 34px !important;
             padding-right: 14px !important;
@@ -171,39 +178,110 @@
             border: 1px solid rgba(0, 0, 0, 0.15) !important;
             background: #f8f9fa !important;
             color: #212529 !important;
-            margin-left: 3px !important;
+            margin-left: 4px !important;
             user-select: none !important;
         }
 
-            .flatpickr-time .flatpickr-am-pm:hover {
-                background: #e2e6ea !important;
-                border-color: #adb5bd !important;
+        .time-picker {
+            min-width: 96px !important;
+            padding-left: 8px !important;
+            padding-right: 6px !important;
+            font-weight: 500;
+        }
+
+        /* Balanced 5-column desktop grid for Row 1 (Meta) & Row 2 (Dates/Times/Hours) */
+        .task-entry-grid {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 12px;
+        }
+
+        .task-col {
+            flex: 1 1 180px;
+            min-width: 0;
+        }
+
+        @media (min-width: 1200px) {
+            .task-col-proj {
+                flex: 0 0 calc(24% - 10px);
+                max-width: calc(24% - 10px);
             }
 
-            /* Up/Down Arrow Triangles on AM/PM */
-            .flatpickr-time .flatpickr-am-pm::before {
-                content: "" !important;
-                position: absolute !important;
-                right: 4px !important;
-                top: 9px !important;
-                width: 0 !important;
-                height: 0 !important;
-                border-left: 3.5px solid transparent !important;
-                border-right: 3.5px solid transparent !important;
-                border-bottom: 4px solid #495057 !important;
+            .task-col-alloc {
+                flex: 0 0 calc(22% - 10px);
+                max-width: calc(22% - 10px);
             }
 
-            .flatpickr-time .flatpickr-am-pm::after {
-                content: "" !important;
-                position: absolute !important;
-                right: 4px !important;
-                bottom: 9px !important;
-                width: 0 !important;
-                height: 0 !important;
-                border-left: 3.5px solid transparent !important;
-                border-right: 3.5px solid transparent !important;
-                border-top: 4px solid #495057 !important;
+            .task-col-prio {
+                flex: 0 0 calc(18% - 10px);
+                max-width: calc(18% - 10px);
             }
+
+            .task-col-ticket {
+                flex: 0 0 calc(20% - 10px);
+                max-width: calc(20% - 10px);
+            }
+
+            .task-col-status {
+                flex: 0 0 calc(16% - 10px);
+                max-width: calc(16% - 10px);
+            }
+
+            .task-col-dt {
+                flex: 0 0 calc(22% - 10px);
+                max-width: calc(22% - 10px);
+            }
+
+            .task-col-tm {
+                flex: 0 0 calc(22% - 10px);
+                max-width: calc(22% - 10px);
+            }
+
+            .task-col-hrs {
+                flex: 0 0 calc(12% - 8px);
+                max-width: calc(12% - 8px);
+            }
+        }
+
+        #cardMain .form-label {
+            font-size: 0.875rem;
+            font-weight: 600;
+            margin-bottom: 0.35rem;
+        }
+
+        #cardMain .input-group-text.picker-trigger {
+            padding: 0.375rem 0.6rem;
+        }
+
+        .flatpickr-time .flatpickr-am-pm:hover {
+            background: #e2e6ea !important;
+            border-color: #adb5bd !important;
+        }
+
+        /* Up/Down Arrow Triangles on AM/PM */
+        .flatpickr-time .flatpickr-am-pm::before {
+            content: "" !important;
+            position: absolute !important;
+            right: 4px !important;
+            top: 9px !important;
+            width: 0 !important;
+            height: 0 !important;
+            border-left: 3.5px solid transparent !important;
+            border-right: 3.5px solid transparent !important;
+            border-bottom: 4px solid #495057 !important;
+        }
+
+        .flatpickr-time .flatpickr-am-pm::after {
+            content: "" !important;
+            position: absolute !important;
+            right: 4px !important;
+            bottom: 9px !important;
+            width: 0 !important;
+            height: 0 !important;
+            border-left: 3.5px solid transparent !important;
+            border-right: 3.5px solid transparent !important;
+            border-top: 4px solid #495057 !important;
+        }
 
         /* =========================================================
            Alert Message Box Styles (Full Visibility at 150% Zoom & Mobile)
@@ -215,78 +293,78 @@
             width: 100%;
         }
 
-        .alert,
-        .alert-dismissible,
-        #lblMsg .alert,
-        span[id$='lblMsg'] .alert {
-            display: flex !important;
-            align-items: flex-start !important;
-            position: relative !important;
-            width: 100% !important;
-            max-width: 100% !important;
-            padding: 12px 45px 12px 16px !important;
-            margin-top: 10px !important;
-            margin-bottom: 15px !important;
-            border-radius: 6px !important;
-            overflow: visible !important;
-            box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06) !important;
-        }
+            .alert,
+            .alert-dismissible,
+            #lblMsg .alert,
+            span[id$='lblMsg'] .alert {
+                display: flex !important;
+                align-items: flex-start !important;
+                position: relative !important;
+                width: 100% !important;
+                max-width: 100% !important;
+                padding: 12px 45px 12px 16px !important;
+                margin-top: 10px !important;
+                margin-bottom: 15px !important;
+                border-radius: 6px !important;
+                overflow: visible !important;
+                box-shadow: 0 2px 6px rgba(0, 0, 0, 0.06) !important;
+            }
 
-        .alert i,
-        .alert svg,
-        .alert [data-feather] {
-            flex-shrink: 0 !important;
-            margin-right: 12px !important;
-            margin-top: 2px !important;
-            font-size: 18px !important;
-            width: 20px !important;
-            height: 20px !important;
-            line-height: 1.2 !important;
-        }
+                .alert i,
+                .alert svg,
+                .alert [data-feather] {
+                    flex-shrink: 0 !important;
+                    margin-right: 12px !important;
+                    margin-top: 2px !important;
+                    font-size: 18px !important;
+                    width: 20px !important;
+                    height: 20px !important;
+                    line-height: 1.2 !important;
+                }
 
-        .alert p,
-        .alert-dismissible p,
-        .alert strong ~ p,
-        #lblMsg .alert p,
-        span[id$='lblMsg'] .alert p {
-            flex: 1 1 auto !important;
-            min-width: 0 !important;
-            max-width: 100% !important;
-            width: 100% !important;
-            white-space: normal !important;
-            overflow: visible !important;
-            text-overflow: clip !important;
-            word-break: break-word !important;
-            overflow-wrap: break-word !important;
-            line-height: 1.55 !important;
-            font-size: 14px !important;
-            margin: 0 !important;
-            padding: 0 !important;
-            display: block !important;
-        }
+                .alert p,
+                .alert-dismissible p,
+                .alert strong ~ p,
+                #lblMsg .alert p,
+                span[id$='lblMsg'] .alert p {
+                    flex: 1 1 auto !important;
+                    min-width: 0 !important;
+                    max-width: 100% !important;
+                    width: 100% !important;
+                    white-space: normal !important;
+                    overflow: visible !important;
+                    text-overflow: clip !important;
+                    word-break: break-word !important;
+                    overflow-wrap: break-word !important;
+                    line-height: 1.55 !important;
+                    font-size: 14px !important;
+                    margin: 0 !important;
+                    padding: 0 !important;
+                    display: block !important;
+                }
 
-        .alert strong,
-        .alert-dismissible strong {
-            font-weight: 700 !important;
-            font-size: 14.5px !important;
-            display: inline-block !important;
-            margin-bottom: 3px !important;
-        }
+                .alert strong,
+                .alert-dismissible strong {
+                    font-weight: 700 !important;
+                    font-size: 14.5px !important;
+                    display: inline-block !important;
+                    margin-bottom: 3px !important;
+                }
 
-        .alert-dismissible .btn-close {
-            position: absolute !important;
-            top: 12px !important;
-            right: 12px !important;
-            padding: 6px !important;
-            margin: 0 !important;
-            opacity: 0.7 !important;
-            cursor: pointer !important;
-            z-index: 5 !important;
-        }
+                .alert-dismissible .btn-close {
+                    position: absolute !important;
+                    top: 12px !important;
+                    right: 12px !important;
+                    padding: 6px !important;
+                    margin: 0 !important;
+                    opacity: 0.7 !important;
+                    cursor: pointer !important;
+                    z-index: 5 !important;
+                }
 
-        .alert-dismissible .btn-close:hover {
-            opacity: 1 !important;
-        }
+                    .alert-dismissible .btn-close:hover {
+                        opacity: 1 !important;
+                    }
 
         /* Confirmation Modal Alert Text Wrapping at 150% Zoom */
         #myModal .modal-dialog {
@@ -318,6 +396,7 @@
 </asp:Content>
 
 <asp:Content ID="Content2" ContentPlaceHolderID="ContentBody" runat="Server">
+    <asp:ScriptManager ID="ScriptManager1" runat="server"></asp:ScriptManager>
     <div class="container-fluid">
         <!-- Save Confirmation Modal -->
         <div class="modal fade" id="myModal" tabindex="-1" role="dialog" aria-labelledby="myModalLabel" aria-hidden="true">
@@ -349,6 +428,29 @@
             </div>
         </div>
 
+        <!-- Save Success Modal -->
+        <div class="modal fade" id="saveSuccessModal" tabindex="-1" aria-labelledby="saveSuccessModalLabel" aria-hidden="true">
+            <div class="modal-dialog modal-dialog-centered" style="max-width: 380px;">
+                <div class="modal-content border-0 shadow-lg overflow-hidden">
+                    <div class="modal-header border-0" style="background-color: #198754;">
+                        <h5 class="modal-title text-white fw-semibold" style="color: #ffffff !important;" id="saveSuccessModalLabel">
+                            <i class="fa fa-check-circle me-2"></i>Success
+                        </h5>
+                        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal" aria-label="Close" onclick="closePopup('#saveSuccessModal')"></button>
+                    </div>
+                    <div class="modal-body text-center py-4 px-4">
+                        <div class="mb-3">
+                            <i class="fa fa-check-circle" style="font-size: 3.25rem; color: #198754;"></i>
+                        </div>
+                        <p class="mb-0 fs-6 fw-semibold text-dark" id="saveSuccessModalText">Daily task saved successfully!</p>
+                    </div>
+                    <div class="modal-footer border-0 justify-content-center pb-4 pt-0">
+                        <button type="button" class="btn px-4 text-white fw-semibold" style="background-color: #198754;" data-bs-dismiss="modal" onclick="closePopup('#saveSuccessModal')">OK</button>
+                    </div>
+                </div>
+            </div>
+        </div>
+
         <div class="row">
             <div class="col-sm-12">
                 <asp:Label ID="lblMsg" runat="server" Text=""></asp:Label>
@@ -357,8 +459,8 @@
                 <div id="cardMain" class="card mt-3 border-warning">
                     <div class="card-header d-flex justify-content-between align-items-center flex-wrap">
                         <div>
-                            <h4 class="mb-0"><i class="fa fa-pencil-square-o me-2 text-warning"></i>Fill Daily Task</h4>
-                            <small class="text-white">Allocate tasks with multi-add and 8-hour daily limit check</small>
+                            <h4 class="mb-1 d-block text-white"><i class="fa fa-pencil-square-o me-2 text-warning"></i>Fill Daily Task</h4>
+                            <small class="d-block text-white-50">Allocate tasks with multi-add and 8-hour daily limit check</small>
                         </div>
                         <div class="mt-2 mt-md-0">
                             <span class="badge bg-warning text-dark px-3 py-2 fs-6">
@@ -368,138 +470,156 @@
                     </div>
 
                     <div class="card-body">
-                        <!-- Input Fields Row 1: Project & Timing -->
-                        <div class="row g-3">
-                            <!-- 1. Project Name -->
-                            <div class="col-xl-3 col-md-6 position-relative">
-                                <div class="form-group">
-                                    <label class="form-label font-weight-bold">
-                                        Project Name <span class="required-star">*</span>
-                                    </label>
-                                    <asp:DropDownList ID="ddlProject" runat="server" CssClass="form-select select2" AutoPostBack="true" OnSelectedIndexChanged="ddlProject_SelectedIndexChanged">
-                                    </asp:DropDownList>
-                                </div>
-                            </div>
+                        <!-- Row 1 (Async UpdatePanel): Project, Requirement Point, Priority, Assignee, Ticket Type & Status -->
+                        <asp:UpdatePanel ID="upTaskMeta" runat="server" UpdateMode="Conditional">
+                            <ContentTemplate>
+                                <div class="row g-3">
+                                    <!-- 1. Project Name -->
+                                    <div class="col-xl-4 col-md-6 position-relative">
+                                        <div class="form-group mb-1">
+                                            <label class="form-label">
+                                                Project Name <span class="required-star">*</span>
+                                            </label>
+                                            <asp:DropDownList ID="ddlProject" runat="server" CssClass="form-select select2" AutoPostBack="true" OnSelectedIndexChanged="ddlProject_SelectedIndexChanged">
+                                            </asp:DropDownList>
+                                        </div>
+                                    </div>
 
-                            <!-- 2. Start Date -->
-                            <div class="col-xl-2 col-md-3 position-relative">
-                                <div class="form-group">
-                                    <label class="form-label font-weight-bold">
+                                    <!-- 2. Requirement Point -->
+                                    <div class="col-xl-4 col-md-6 position-relative">
+                                        <div class="form-group mb-1">
+                                            <label class="form-label">
+                                                Requirement Point <span id="reqPointStar" runat="server" class="required-star">*</span>
+                                            </label>
+                                            <asp:DropDownList ID="ddlRequirementPoint" runat="server" CssClass="form-select select2" AutoPostBack="true" OnSelectedIndexChanged="ddlRequirementPoint_SelectedIndexChanged">
+                                            </asp:DropDownList>
+                                        </div>
+                                    </div>
+
+                                    <!-- 3. Priority -->
+                                    <div class="col-xl-4 col-md-6 position-relative">
+                                        <div class="form-group mb-1">
+                                            <label class="form-label">
+                                                Priority <span class="required-star">*</span>
+                                            </label>
+                                            <asp:DropDownList ID="ddlPriority" runat="server" CssClass="form-select select2" AutoPostBack="true" OnSelectedIndexChanged="ddlPriority_SelectedIndexChanged" onchange="updateActivityColor();">
+                                            </asp:DropDownList>
+                                        </div>
+                                    </div>
+
+                                    <!-- 4. Allocated / Assignee -->
+                                    <div class="col-xl-4 col-md-6 position-relative">
+                                        <div class="form-group mb-1">
+                                            <label class="form-label">
+                                                Allocated / Assignee <span class="required-star">*</span>
+                                            </label>
+                                            <asp:DropDownList ID="ddlAllocated" runat="server" CssClass="form-select select2">
+                                            </asp:DropDownList>
+                                        </div>
+                                    </div>
+
+                                    <!-- 5. Ticket Type -->
+                                    <div class="col-xl-4 col-md-6 position-relative">
+                                        <div class="form-group mb-1">
+                                            <label class="form-label">
+                                                Ticket Type <span class="required-star">*</span>
+                                            </label>
+                                            <asp:DropDownList ID="ddlTicketType" runat="server" CssClass="form-select select2">
+                                                <asp:ListItem Text="Select Ticket Type" Value="0"></asp:ListItem>
+                                                <asp:ListItem Text="Support" Value="Support"></asp:ListItem>
+                                                <asp:ListItem Text="On going Development" Value="Ongoing Development"></asp:ListItem>
+                                                <asp:ListItem Text="Enhancement" Value="Enhancement"></asp:ListItem>
+                                                <asp:ListItem Text="Production Support" Value="Production Support"></asp:ListItem>
+                                                <asp:ListItem Text="Production Development" Value="Production Development"></asp:ListItem>
+                                                <asp:ListItem Text="CR Activity" Value="CR Activity"></asp:ListItem>
+                                            </asp:DropDownList>
+                                        </div>
+                                    </div>
+
+                                    <!-- 6. Status -->
+                                    <div class="col-xl-4 col-md-6 position-relative">
+                                        <div class="form-group mb-1">
+                                            <label class="form-label">
+                                                Status <span class="required-star">*</span>
+                                            </label>
+                                            <asp:DropDownList ID="ddlStatus" runat="server" CssClass="form-select select2">
+                                                <asp:ListItem Text="Select Status" Value="0"></asp:ListItem>
+                                                <asp:ListItem Text="Complete" Value="Complete"></asp:ListItem>
+                                                <asp:ListItem Text="Partially Complete" Value="Partially Complete"></asp:ListItem>
+                                                <asp:ListItem Text="Pending" Value="Pending"></asp:ListItem>
+                                            </asp:DropDownList>
+                                        </div>
+                                    </div>
+                                </div>
+                            </ContentTemplate>
+                            <Triggers>
+                                <asp:AsyncPostBackTrigger ControlID="ddlProject" EventName="SelectedIndexChanged" />
+                                <asp:AsyncPostBackTrigger ControlID="ddlRequirementPoint" EventName="SelectedIndexChanged" />
+                                <asp:AsyncPostBackTrigger ControlID="ddlPriority" EventName="SelectedIndexChanged" />
+                            </Triggers>
+                        </asp:UpdatePanel>
+
+                        <!-- Row 2: Dates, Times & Working Hours (Static outside UpdatePanel so selected times never reset) -->
+                        <div class="task-entry-grid mt-2">
+                            <!-- 6. Start Date -->
+                            <div class="task-col task-col-dt position-relative">
+                                <div class="form-group mb-2">
+                                    <label class="form-label">
                                         Start Date <span class="required-star">*</span>
                                     </label>
                                     <div class="input-group">
                                         <asp:TextBox ID="txtStartDate" runat="server" CssClass="form-control date-picker" placeholder="DD/MM/YYYY" autocomplete="off" onchange="calculateHoursClient();"></asp:TextBox>
-                                        <span class="input-group-text"><i class="fa fa-calendar"></i></span>
+                                        <span class="input-group-text picker-trigger" style="cursor: pointer;"><i class="fa fa-calendar"></i></span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- 3. Start Time (12hr PM format) -->
-                            <div class="col-xl-2 col-md-3 position-relative">
-                                <div class="form-group">
-                                    <label class="form-label font-weight-bold">
+                            <!-- 7. Start Time (12hr AM/PM format) -->
+                            <div class="task-col task-col-tm position-relative">
+                                <div class="form-group mb-2">
+                                    <label class="form-label">
                                         Start Time <span class="required-star">*</span>
                                     </label>
                                     <div class="input-group">
-                                        <asp:TextBox ID="txtStartTime" runat="server" CssClass="form-control time-picker" placeholder="hh:mm PM" autocomplete="off" onchange="calculateHoursClient();"></asp:TextBox>
-                                        <span class="input-group-text"><i class="fa fa-clock-o"></i></span>
+                                        <asp:TextBox ID="txtStartTime" runat="server" CssClass="form-control time-picker" placeholder="hh:mm AM" autocomplete="off" onchange="calculateHoursClient();"></asp:TextBox>
+                                        <span class="input-group-text picker-trigger" style="cursor: pointer;"><i class="fa fa-clock-o"></i></span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- 4. End Date -->
-                            <div class="col-xl-2 col-md-3 position-relative">
-                                <div class="form-group">
-                                    <label class="form-label font-weight-bold">
+                            <!-- 8. End Date -->
+                            <div class="task-col task-col-dt position-relative">
+                                <div class="form-group mb-2">
+                                    <label class="form-label">
                                         End Date <span class="required-star">*</span>
                                     </label>
                                     <div class="input-group">
                                         <asp:TextBox ID="txtEndDate" runat="server" CssClass="form-control date-picker" placeholder="DD/MM/YYYY" autocomplete="off" onchange="calculateHoursClient();"></asp:TextBox>
-                                        <span class="input-group-text"><i class="fa fa-calendar"></i></span>
+                                        <span class="input-group-text picker-trigger" style="cursor: pointer;"><i class="fa fa-calendar"></i></span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- 5. End Time (12hr PM format) -->
-                            <div class="col-xl-2 col-md-3 position-relative">
-                                <div class="form-group">
-                                    <label class="form-label font-weight-bold">
+                            <!-- 9. End Time (12hr AM/PM format) -->
+                            <div class="task-col task-col-tm position-relative">
+                                <div class="form-group mb-2">
+                                    <label class="form-label">
                                         End Time <span class="required-star">*</span>
                                     </label>
                                     <div class="input-group">
                                         <asp:TextBox ID="txtEndTime" runat="server" CssClass="form-control time-picker" placeholder="hh:mm PM" autocomplete="off" onchange="calculateHoursClient();"></asp:TextBox>
-                                        <span class="input-group-text"><i class="fa fa-clock-o"></i></span>
+                                        <span class="input-group-text picker-trigger" style="cursor: pointer;"><i class="fa fa-clock-o"></i></span>
                                     </div>
                                 </div>
                             </div>
 
-                            <!-- 6. Working Hours (Auto Calculated) -->
-                            <div class="col-xl-1 col-md-6 position-relative">
-                                <div class="form-group">
-                                    <label class="form-label font-weight-bold">
+                            <!-- 10. Working Hours (Auto Calculated) -->
+                            <div class="task-col task-col-hrs position-relative">
+                                <div class="form-group mb-2">
+                                    <label class="form-label">
                                         Hours
-                                   
                                     </label>
-                                    <asp:TextBox ID="txtWorkingHours" runat="server" CssClass="form-control bg-light text-primary font-weight-bold text-center px-1" ReadOnly="true" placeholder="0.00 Hrs"></asp:TextBox>
-                                </div>
-                            </div>
-                        </div>
-
-                        <!-- Input Fields Row 2: Details, Priority, Ticket Type, Status -->
-                        <div class="row g-3 mt-1">
-
-
-                            <!-- 7. Priority -->
-                            <div class="col-xl-3 col-md-6 position-relative">
-                                <div class="form-group">
-                                    <label class="form-label font-weight-bold">
-                                        Priority <span class="required-star">*</span>
-                                    </label>
-                                    <asp:DropDownList ID="ddlPriority" runat="server" CssClass="form-select select2" AutoPostBack="true" OnSelectedIndexChanged="ddlPriority_SelectedIndexChanged" onchange="updateActivityColor();">
-                                    </asp:DropDownList>
-                                </div>
-                            </div>
-                            <!-- 8. Allocated / Assignee -->
-                            <div class="col-xl-3 col-md-6 position-relative">
-                                <div class="form-group">
-                                    <label class="form-label font-weight-bold">
-                                        Allocated / Assignee <span class="required-star">*</span>
-                                    </label>
-                                    <asp:DropDownList ID="ddlAllocated" runat="server" CssClass="form-select select2">
-                                    </asp:DropDownList>
-                                </div>
-                            </div>
-
-                            <!-- 9. Ticket Type -->
-                            <div class="col-xl-3 col-md-6 position-relative">
-                                <div class="form-group">
-                                    <label class="form-label font-weight-bold">
-                                        Ticket Type <span class="required-star">*</span>
-                                    </label>
-                                    <asp:DropDownList ID="ddlTicketType" runat="server" CssClass="form-select select2">
-                                        <asp:ListItem Text="Select Ticket Type" Value="0"></asp:ListItem>
-                                        <asp:ListItem Text="Support" Value="Support"></asp:ListItem>
-                                        <asp:ListItem Text="On going Development" Value="Ongoing Development"></asp:ListItem>
-                                        <asp:ListItem Text="Enhancement" Value="Enhancement"></asp:ListItem>
-                                        <asp:ListItem Text="Production Support" Value="Production Support"></asp:ListItem>
-                                        <asp:ListItem Text="Production Development" Value="Production Development"></asp:ListItem>
-                                        <asp:ListItem Text="CR Activity" Value="CR Activity"></asp:ListItem>
-                                    </asp:DropDownList>
-                                </div>
-                            </div>
-
-                            <!-- 10. Status (Complete, Partially Complete, Pending) -->
-                            <div class="col-xl-3 col-md-6 position-relative">
-                                <div class="form-group">
-                                    <label class="form-label font-weight-bold">
-                                        Status <span class="required-star">*</span>
-                                    </label>
-                                    <asp:DropDownList ID="ddlStatus" runat="server" CssClass="form-select select2">
-                                        <asp:ListItem Text="Select Status" Value="0"></asp:ListItem>
-                                        <asp:ListItem Text="Complete" Value="Complete"></asp:ListItem>
-                                        <asp:ListItem Text="Partially Complete" Value="Partially Complete"></asp:ListItem>
-                                        <asp:ListItem Text="Pending" Value="Pending"></asp:ListItem>
-                                    </asp:DropDownList>
+                                    <asp:TextBox ID="txtWorkingHours" runat="server" CssClass="form-control bg-light text-primary fw-bold text-center px-1" ReadOnly="true" placeholder="0.00 Hrs"></asp:TextBox>
                                 </div>
                             </div>
                         </div>
@@ -520,7 +640,6 @@
                         <div class="row mt-3">
                             <div class="col-12 d-flex justify-content-between align-items-center flex-wrap">
                                 <div class="text-muted small">
-                                    
                                 </div>
                                 <div class="mt-2 mt-md-0">
                                     <asp:Button ID="btnAddRow" runat="server" Text="+ Add Task to List" CssClass="btn btn-success px-4" OnClick="btnAddRow_Click" />
@@ -562,6 +681,7 @@
                                     </asp:TemplateField>
 
                                     <asp:BoundField DataField="ProjectName" HeaderText="Project Name" ItemStyle-Font-Bold="true" />
+                                    <asp:BoundField DataField="RequirementPoint" HeaderText="Requirement Point" />
 
                                     <asp:TemplateField HeaderText="Ticket Type">
                                         <ItemTemplate>
@@ -648,80 +768,81 @@
                                 </div>
                             </div>
 
-                        <div class="table-responsive dt-ext">
-                            <asp:GridView ID="gvSavedHistory" runat="server" AutoGenerateColumns="false"
-                                CssClass="datatable table table-bordered table-hover w-100"
-                                EmptyDataText="No saved task records found in the database yet."
-                                OnRowCommand="gvSavedHistory_RowCommand" OnRowDataBound="gvSavedHistory_RowDataBound" ShowHeaderWhenEmpty="true">
-                                <Columns>
-                                    <asp:TemplateField HeaderText="S. No." ItemStyle-HorizontalAlign="Center" ItemStyle-Width="50px">
-                                        <ItemTemplate>
-                                            <asp:Label runat="server" Text="<%# Container.DataItemIndex + 1 %>"></asp:Label>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
+                            <div class="table-responsive dt-ext">
+                                <asp:GridView ID="gvSavedHistory" runat="server" AutoGenerateColumns="false"
+                                    CssClass="datatable table table-bordered table-hover w-100"
+                                    EmptyDataText="No saved task records found in the database yet."
+                                    OnRowCommand="gvSavedHistory_RowCommand" OnRowDataBound="gvSavedHistory_RowDataBound" ShowHeaderWhenEmpty="true">
+                                    <Columns>
+                                        <asp:TemplateField HeaderText="S. No." ItemStyle-HorizontalAlign="Center" ItemStyle-Width="50px">
+                                            <ItemTemplate>
+                                                <asp:Label runat="server" Text="<%# Container.DataItemIndex + 1 %>"></asp:Label>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
 
-                                    <asp:BoundField DataField="ProjectName" HeaderText="Project" ItemStyle-Font-Bold="true" />
+                                        <asp:BoundField DataField="ProjectName" HeaderText="Project" ItemStyle-Font-Bold="true" />
+                                        <asp:BoundField DataField="RequirementPoint" HeaderText="Requirement Point" />
 
-                                    <asp:TemplateField HeaderText="Ticket Type">
-                                        <ItemTemplate>
-                                            <span class='badge <%# GetTicketTypeClass(Eval("TicketType")) %>'>
-                                                <%# Eval("TicketType") %>
-                                            </span>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
+                                        <asp:TemplateField HeaderText="Ticket Type">
+                                            <ItemTemplate>
+                                                <span class='badge <%# GetTicketTypeClass(Eval("TicketType")) %>'>
+                                                    <%# Eval("TicketType") %>
+                                                </span>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
 
-                                    <asp:TemplateField HeaderText="Priority" ItemStyle-HorizontalAlign="Center">
-                                        <ItemTemplate>
-                                            <span class='badge <%# GetPriorityClass(Eval("Priority")) %>'>
-                                                <%# Eval("Priority") %>
-                                            </span>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
+                                        <asp:TemplateField HeaderText="Priority" ItemStyle-HorizontalAlign="Center">
+                                            <ItemTemplate>
+                                                <span class='badge <%# GetPriorityClass(Eval("Priority")) %>'>
+                                                    <%# Eval("Priority") %>
+                                                </span>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
 
-                                    <asp:TemplateField HeaderText="Start & End Time">
-                                        <ItemTemplate>
-                                            <div><i class="fa fa-calendar text-muted me-1"></i><%# Eval("StartDate") %> <small class="text-muted"><%# Eval("StartTime") %></small></div>
-                                            <div><i class="fa fa-calendar-check-o text-muted me-1"></i><%# Eval("EndDate") %> <small class="text-muted"><%# Eval("EndTime") %></small></div>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
+                                        <asp:TemplateField HeaderText="Start & End Time">
+                                            <ItemTemplate>
+                                                <div><i class="fa fa-calendar text-muted me-1"></i><%# Eval("StartDate") %> <small class="text-muted"><%# Eval("StartTime") %></small></div>
+                                                <div><i class="fa fa-calendar-check-o text-muted me-1"></i><%# Eval("EndDate") %> <small class="text-muted"><%# Eval("EndTime") %></small></div>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
 
-                                    <asp:TemplateField HeaderText="Hours" ItemStyle-HorizontalAlign="Center">
-                                        <ItemTemplate>
-                                            <span class="badge bg-light-info text-dark font-weight-bold">
-                                                <%# Eval("WorkingHours") %> Hrs
-                                            </span>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
+                                        <asp:TemplateField HeaderText="Hours" ItemStyle-HorizontalAlign="Center">
+                                            <ItemTemplate>
+                                                <span class="badge bg-light-info text-dark font-weight-bold">
+                                                    <%# Eval("WorkingHours") %> Hrs
+                                                </span>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
 
-                                    <asp:BoundField DataField="Allocated" HeaderText="Assignee" />
+                                        <asp:BoundField DataField="Allocated" HeaderText="Assignee" />
 
-                                    <asp:TemplateField HeaderText="Status" ItemStyle-HorizontalAlign="Center">
-                                        <ItemTemplate>
-                                            <%# GetStatusBadge(Eval("TaskStatus")) %>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
+                                        <asp:TemplateField HeaderText="Status" ItemStyle-HorizontalAlign="Center">
+                                            <ItemTemplate>
+                                                <%# GetStatusBadge(Eval("TaskStatus")) %>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
 
-                                    <asp:TemplateField HeaderText="Activity Performed / Remark">
-                                        <ItemTemplate>
-                                            <small class='<%# Eval("Priority") != null && (Eval("Priority").ToString().ToLower().Contains("high") || Eval("Priority").ToString().ToLower().Contains("critical")) ? "text-danger fw-bold" : "text-muted" %>'><%# Eval("Remark") %></small>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
+                                        <asp:TemplateField HeaderText="Activity Performed / Remark">
+                                            <ItemTemplate>
+                                                <small class='<%# Eval("Priority") != null && (Eval("Priority").ToString().ToLower().Contains("high") || Eval("Priority").ToString().ToLower().Contains("critical")) ? "text-danger fw-bold" : "text-muted" %>'><%# Eval("Remark") %></small>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
 
-                                    <asp:TemplateField HeaderText="Active / Inactive" ItemStyle-HorizontalAlign="Center" ItemStyle-Width="110px">
-                                        <ItemTemplate>
-                                            <asp:LinkButton ID="btnToggleActive" runat="server" CommandName="ToggleActive"
-                                                CommandArgument='<%# Eval("TaskEntryId") %>'
-                                                CssClass='<%# Convert.ToString(Eval("IsActive")) == "False" || Convert.ToString(Eval("IsActive")) == "0" ? "btn btn-sm btn-outline-danger" : "btn btn-sm btn-outline-success" %>'
-                                                OnClientClick='<%# (Convert.ToString(Eval("IsActive")) == "False" || Convert.ToString(Eval("IsActive")) == "0") ? "return confirm(\"Are you sure you want to activate this task?\");" : "return confirm(\"Are you sure you want to deactivate this task?\");" %>'
-                                                ToolTip='<%# (Convert.ToString(Eval("IsActive")) == "False" || Convert.ToString(Eval("IsActive")) == "0") ? "Click to set Active" : "Click to set Inactive" %>'>
+                                        <asp:TemplateField HeaderText="Active / Inactive" ItemStyle-HorizontalAlign="Center" ItemStyle-Width="110px">
+                                            <ItemTemplate>
+                                                <asp:LinkButton ID="btnToggleActive" runat="server" CommandName="ToggleActive"
+                                                    CommandArgument='<%# Eval("TaskEntryId") %>'
+                                                    CssClass='<%# Convert.ToString(Eval("IsActive")) == "False" || Convert.ToString(Eval("IsActive")) == "0" ? "btn btn-sm btn-outline-danger" : "btn btn-sm btn-outline-success" %>'
+                                                    OnClientClick='<%# (Convert.ToString(Eval("IsActive")) == "False" || Convert.ToString(Eval("IsActive")) == "0") ? "return confirm(\"Are you sure you want to activate this task?\");" : "return confirm(\"Are you sure you want to deactivate this task?\");" %>'
+                                                    ToolTip='<%# (Convert.ToString(Eval("IsActive")) == "False" || Convert.ToString(Eval("IsActive")) == "0") ? "Click to set Active" : "Click to set Inactive" %>'>
                                                 <i class='<%# (Convert.ToString(Eval("IsActive")) == "False" || Convert.ToString(Eval("IsActive")) == "0") ? "fa fa-ban me-1" : "fa fa-check-circle me-1" %>'></i>
                                                 <%# (Convert.ToString(Eval("IsActive")) == "False" || Convert.ToString(Eval("IsActive")) == "0") ? "Inactive" : "Active" %>
-                                            </asp:LinkButton>
-                                        </ItemTemplate>
-                                    </asp:TemplateField>
-                                </Columns>
-                            </asp:GridView>
-                        </div>
+                                                </asp:LinkButton>
+                                            </ItemTemplate>
+                                        </asp:TemplateField>
+                                    </Columns>
+                                </asp:GridView>
+                            </div>
                         </asp:Panel>
 
                     </div>
@@ -734,19 +855,10 @@
 <asp:Content ID="Content3" ContentPlaceHolderID="ContentFooter" runat="Server">
     <script>
         $(document).ready(function () {
-            // Restore saved times from sessionStorage if this was a priority postback
+            // Clear any leftover time cache from older sessions so defaults/selected times stay clean
             try {
-                var savedStartTime = sessionStorage.getItem('sfa_task_start_time');
-                var savedEndTime = sessionStorage.getItem('sfa_task_end_time');
-                var $txtStart = $('#<%= txtStartTime.ClientID %>');
-                var $txtEnd = $('#<%= txtEndTime.ClientID %>');
-
-                if (savedStartTime && $txtStart.length) {
-                    $txtStart.val(savedStartTime);
-                }
-                if (savedEndTime && $txtEnd.length) {
-                    $txtEnd.val(savedEndTime);
-                }
+                sessionStorage.removeItem('sfa_task_start_time');
+                sessionStorage.removeItem('sfa_task_end_time');
             } catch (e) { }
 
             initFlatpickrs();
@@ -757,57 +869,49 @@
                 initCustomDataTable('.datatable', 'Saved_Task_Allocations', 'Saved Task Allocations', []);
             }
 
-            // Bind change on Priority dropdown (for Select2)
-            $(document).on('select2:select', '#<%= ddlPriority.ClientID %>', function () {
+            // Update remark highlight color immediately when Priority changes
+            $(document).on('select2:select change', '#<%= ddlPriority.ClientID %>', function () {
                 updateActivityColor();
-                // Store times before postback so PM/AM are never lost
-                try {
-                    var sVal = $('#<%= txtStartTime.ClientID %>').val();
-                    var eVal = $('#<%= txtEndTime.ClientID %>').val();
-                    if (sVal) sessionStorage.setItem('sfa_task_start_time', sVal);
-                    if (eVal) sessionStorage.setItem('sfa_task_end_time', eVal);
-                } catch (e) { }
+            });
 
-                if (typeof __doPostBack === 'function') {
-                    __doPostBack('<%= ddlPriority.UniqueID %>', '');
+            // Open date/time picker when clicking calendar/clock icon
+            $(document).on('click', '.picker-trigger', function () {
+                var $input = $(this).closest('.input-group').find('.date-picker, .time-picker');
+                if ($input.length && $input[0]._flatpickr) {
+                    $input[0]._flatpickr.open();
+                } else {
+                    $input.focus();
                 }
             });
 
-            // Bind change on Project dropdown (for Select2)
-            $(document).on('select2:select', '#<%= ddlProject.ClientID %>', function () {
-                try {
-                    var sVal = $('#<%= txtStartTime.ClientID %>').val();
-                    var eVal = $('#<%= txtEndTime.ClientID %>').val();
-                    if (sVal) sessionStorage.setItem('sfa_task_start_time', sVal);
-                    if (eVal) sessionStorage.setItem('sfa_task_end_time', eVal);
-                } catch (e) { }
-
-                if (typeof __doPostBack === 'function') {
-                    __doPostBack('<%= ddlProject.UniqueID %>', '');
-                }
-            });
+            // Re-sync Select2 & Priority color after UpdatePanel async postback without resetting Start/End Time
+            if (typeof Sys !== 'undefined' && Sys.WebForms && Sys.WebForms.PageRequestManager) {
+                Sys.WebForms.PageRequestManager.getInstance().add_endRequest(function () {
+                    if ($('.select2').length > 0) {
+                        $('.select2').select2();
+                    }
+                    updateActivityColor();
+                });
+            }
 
             // Keep red color active while user is typing in txtRemark
             $(document).on('input keyup paste change focus', '#<%= txtRemark.ClientID %>', function () {
                 updateActivityColor();
             });
 
-            // Save times in sessionStorage on user change
-            $(document).on('change input', '#<%= txtStartTime.ClientID %>, #<%= txtEndTime.ClientID %>', function () {
-                try {
-                    var sVal = $('#<%= txtStartTime.ClientID %>').val();
-                    var eVal = $('#<%= txtEndTime.ClientID %>').val();
-                    if (sVal) sessionStorage.setItem('sfa_task_start_time', sVal);
-                    if (eVal) sessionStorage.setItem('sfa_task_end_time', eVal);
-                } catch (e) { }
-            });
-
-            // Clear sessionStorage on add or reset
-            $(document).on('click', '#<%= btnAddRow.ClientID %>, #<%= btnResetAll.ClientID %>', function () {
-                try {
-                    sessionStorage.removeItem('sfa_task_start_time');
-                    sessionStorage.removeItem('sfa_task_end_time');
-                } catch (e) { }
+            // Normalize AM/PM formatting on manual blur if user types time directly
+            $(document).on('blur', '.time-picker', function () {
+                var parsed = parseTimeToHoursAndMinutes(this.value);
+                if (parsed) {
+                    var formatted = formatHoursMinutesTo12Hr(parsed.hours, parsed.minutes);
+                    this.value = formatted;
+                    if (this._flatpickr) {
+                        var dt = new Date(2000, 0, 1, parsed.hours, parsed.minutes, 0);
+                        this._flatpickr.setDate(dt, false);
+                        this.value = formatted;
+                    }
+                    calculateHoursClient();
+                }
             });
 
             // Initial trigger
@@ -815,9 +919,9 @@
             calculateHoursClient();
         });
 
-        function updateActivityColor() {
-            try {
-                var $ddl = $('#<%= ddlPriority.ClientID %>');
+function updateActivityColor() {
+    try {
+        var $ddl = $('#<%= ddlPriority.ClientID %>');
                 var $txt = $('#<%= txtRemark.ClientID %>');
                 if ($ddl.length === 0 || $txt.length === 0) return;
 
@@ -846,20 +950,53 @@
             }
         }
 
-        function initFlatpickrs() {
-            flatpickr(".date-picker", {
-                dateFormat: "d/m/Y",
-                allowInput: true,
-                onChange: function () {
-                    calculateHoursClient();
+        function formatHoursMinutesTo12Hr(hours24, minutes) {
+            var period = hours24 >= 12 ? 'PM' : 'AM';
+            var h12 = hours24 % 12;
+            if (h12 === 0) h12 = 12;
+            var hh = (h12 < 10 ? '0' : '') + h12;
+            var mm = (minutes < 10 ? '0' : '') + minutes;
+            return hh + ':' + mm + ' ' + period;
+        }
+
+        function ensureAmPmSync(instance) {
+            if (!instance) return;
+            var dt = instance.latestSelectedDateObj;
+            if (dt) {
+                var formatted = formatHoursMinutesTo12Hr(dt.getHours(), dt.getMinutes());
+                instance.input.value = formatted;
+                if (instance.amPM) {
+                    instance.amPM.textContent = dt.getHours() >= 12 ? 'PM' : 'AM';
                 }
+            }
+        }
+
+        function initFlatpickrs() {
+            $('.date-picker').each(function () {
+                if (this._flatpickr) {
+                    this._flatpickr.destroy();
+                }
+                flatpickr(this, {
+                    dateFormat: "d/m/Y",
+                    allowInput: true,
+                    disableMobile: true,
+                    onChange: function () {
+                        calculateHoursClient();
+                    }
+                });
             });
 
             $('.time-picker').each(function () {
                 var input = this;
+                if (input._flatpickr) {
+                    input._flatpickr.destroy();
+                }
                 var currentVal = (input.value || '').trim();
-                var isPM = currentVal.toUpperCase().indexOf('PM') > -1;
-                var isAM = currentVal.toUpperCase().indexOf('AM') > -1;
+                var parsed = parseTimeToHoursAndMinutes(currentVal);
+                var defaultDateObj = parsed ? new Date(2000, 0, 1, parsed.hours, parsed.minutes, 0) : undefined;
+                if (parsed) {
+                    input.value = formatHoursMinutesTo12Hr(parsed.hours, parsed.minutes);
+                }
 
                 flatpickr(input, {
                     enableTime: true,
@@ -868,36 +1005,24 @@
                     time_24hr: false,
                     minuteIncrement: 5,
                     allowInput: true,
-                    defaultDate: currentVal ? currentVal : undefined,
+                    disableMobile: true,
+                    defaultDate: defaultDateObj,
                     onReady: function (selectedDates, dateStr, instance) {
-                        if (currentVal) {
-                            instance.input.value = currentVal;
-                            if (isPM && instance.amPM) {
-                                instance.amPM.textContent = "PM";
-                                if (instance.latestSelectedDateObj && instance.latestSelectedDateObj.getHours() < 12) {
-                                    instance.latestSelectedDateObj.setHours(instance.latestSelectedDateObj.getHours() + 12);
-                                }
-                            } else if (isAM && instance.amPM) {
-                                instance.amPM.textContent = "AM";
-                                if (instance.latestSelectedDateObj && instance.latestSelectedDateObj.getHours() >= 12) {
-                                    instance.latestSelectedDateObj.setHours(instance.latestSelectedDateObj.getHours() - 12);
-                                }
-                            }
-                        }
+                        ensureAmPmSync(instance);
                     },
-                    onChange: function (selectedDates, dateStr, instance) {
-                        try {
-                            if (instance.input && instance.input.id) {
-                                if (instance.input.id.indexOf('txtStartTime') > -1) {
-                                    sessionStorage.setItem('sfa_task_start_time', instance.input.value);
-                                } else if (instance.input.id.indexOf('txtEndTime') > -1) {
-                                    sessionStorage.setItem('sfa_task_end_time', instance.input.value);
-                                }
-                            }
-                        } catch (e) { }
+                    onOpen: function (selectedDates, dateStr, instance) {
+                        ensureAmPmSync(instance);
+                    },
+                    onValueUpdate: function (selectedDates, dateStr, instance) {
+                        ensureAmPmSync(instance);
                         calculateHoursClient();
                     },
-                    onClose: function () {
+                    onChange: function (selectedDates, dateStr, instance) {
+                        ensureAmPmSync(instance);
+                        calculateHoursClient();
+                    },
+                    onClose: function (selectedDates, dateStr, instance) {
+                        ensureAmPmSync(instance);
                         calculateHoursClient();
                     }
                 });
@@ -962,7 +1087,30 @@
         }
 
         function closePopup(modalId) {
-            $(modalId).modal('hide');
+            var el = document.querySelector(modalId);
+            if (el && window.bootstrap && bootstrap.Modal) {
+                var inst = bootstrap.Modal.getInstance(el);
+                if (inst) {
+                    inst.hide();
+                    return;
+                }
+            }
+            if (window.jQuery && $(modalId).modal) {
+                $(modalId).modal('hide');
+            }
+        }
+
+        function showSuccessPopup(message) {
+            var msgEl = document.getElementById('saveSuccessModalText');
+            var modalEl = document.getElementById('saveSuccessModal');
+            if (msgEl && message) {
+                msgEl.textContent = message;
+            }
+            if (modalEl && window.bootstrap && bootstrap.Modal) {
+                bootstrap.Modal.getOrCreateInstance(modalEl).show();
+            } else if (modalEl && window.jQuery && $('#saveSuccessModal').modal) {
+                $('#saveSuccessModal').modal('show');
+            }
         }
 
         $(document).ready(function () {
