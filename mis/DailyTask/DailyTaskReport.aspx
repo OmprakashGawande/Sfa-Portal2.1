@@ -363,7 +363,7 @@
                         </h5>
                         <div class="mt-2 mt-md-0" style="display:none">
                             <span class="badge bg-light text-dark border p-2">Total Hours: <strong class="text-primary">
-                                <asp:Label ID="lblTotalHours" runat="server" Text="0.00"></asp:Label>
+                                <asp:Label ID="lblTotalHours" runat="server" Text="00:00"></asp:Label>
                                 Hrs</strong>
                             </span>
                         </div>

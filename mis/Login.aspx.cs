@@ -1,4 +1,4 @@
-﻿using System;
+using System;
 using System.Collections.Generic;
 using System.Linq;
 using System.Web;
@@ -176,6 +176,31 @@ public partial class Login : System.Web.UI.Page
                                         //Session["Range_ID"] = ds.Tables[0].Rows[0]["Range_ID"].ToString();
                                         //Session["Village_ID"] = ds.Tables[0].Rows[0]["Village_ID"].ToString();
                                         //  GetAccess(Session["Emp_ID"].ToString(), Session["OfficeType_ID"].ToString());
+
+                                        if (Convert.ToString(Session["Office_ID"]) == "2" && Convert.ToString(Session["Role_ID"]) != "2")
+                                        {
+                                            bool hasAdminReport = false;
+                                            if (ds.Tables.Count > 2 && ds.Tables[2] != null)
+                                            {
+                                                foreach (DataRow fr in ds.Tables[2].Rows)
+                                                {
+                                                    if (Convert.ToString(fr["Form_Path"]).IndexOf("FactoryTaskReport.aspx", StringComparison.OrdinalIgnoreCase) >= 0)
+                                                    {
+                                                        hasAdminReport = true;
+                                                        break;
+                                                    }
+                                                }
+                                            }
+                                            if (!hasAdminReport)
+                                            {
+                                                if (ds.Tables.Count > 1 && ds.Tables[1].Rows.Count > 0)
+                                                {
+                                                    Session["Module_Id"] = Convert.ToString(ds.Tables[1].Rows[0]["Module_ID"]);
+                                                }
+                                                Response.Redirect("DailyTask/FactoryTaskEntry.aspx");
+                                                break;
+                                            }
+                                        }
 
                                         Response.Redirect("Dashboard/Home.aspx?IsMainPage=1");
                                         //if (Session["UserName"].ToString() == "E0001")

@@ -16,7 +16,38 @@ public partial class MainMaster : System.Web.UI.MasterPage
         if (Session["Emp_ID"] == null)
         {
             Response.Redirect("../Login.aspx");
+            return;
         }
+
+        if (IsFactoryOnlyUser())
+        {
+            string absPath = Convert.ToString(Request.Url.AbsolutePath);
+            if (!absPath.EndsWith("FactoryTaskEntry.aspx", StringComparison.OrdinalIgnoreCase))
+            {
+                Response.Redirect("~/mis/DailyTask/FactoryTaskEntry.aspx");
+                return;
+            }
+        }
+    }
+
+    private bool IsFactoryOnlyUser()
+    {
+        if (Convert.ToString(Session["Office_ID"]) != "2" || Convert.ToString(Session["Role_ID"]) == "2")
+        {
+            return false;
+        }
+        DataTable dtAccessForm = Session["AccessForm"] as DataTable;
+        if (dtAccessForm != null)
+        {
+            foreach (DataRow row in dtAccessForm.Rows)
+            {
+                if (Convert.ToString(row["Form_Path"]).IndexOf("FactoryTaskReport.aspx", StringComparison.OrdinalIgnoreCase) >= 0)
+                {
+                    return false;
+                }
+            }
+        }
+        return true;
     }
     protected void Page_Load(object sender, EventArgs e)
     {
@@ -75,7 +106,7 @@ public partial class MainMaster : System.Web.UI.MasterPage
                     <div><h6>Pinned</h6></div>
                 </li>
                 <li class='sidebar-main-title'>
-                </li>
+                </li>" + (!IsFactoryOnlyUser() ? @"
                  <li class='sidebar-list'><i class='fa fa-thumb-tack'></i><a class='sidebar-link sidebar-title link-nav' href='../Dashboard/Home.aspx?IsMainPage=1'>
                     <svg class='stroke-icon'>
                       <use href='../assets/svg/icon-sprite.svg#stroke-home'></use>
@@ -84,12 +115,21 @@ public partial class MainMaster : System.Web.UI.MasterPage
                       <use href='../assets/svg/icon-sprite.svg#fill-home'></use>
                     </svg><span>Dashboard</span>
                     </a>
-                  </li>";
+                  </li>" : "");
 
             // Dynamic Module-Based Sidebar
             if (Request.QueryString["Module_ID"] != null)
             {
                 Session["Module_Id"] = Request.QueryString["Module_ID"].ToString();
+            }
+
+            if (IsFactoryOnlyUser() && Session["Module_Id"] == null && Session["AccessModule"] != null)
+            {
+                DataTable dtMod = Session["AccessModule"] as DataTable;
+                if (dtMod != null && dtMod.Rows.Count > 0)
+                {
+                    Session["Module_Id"] = Convert.ToString(dtMod.Rows[0]["Module_ID"]);
+                }
             }
 
             if (Session["Module_Id"] == null)

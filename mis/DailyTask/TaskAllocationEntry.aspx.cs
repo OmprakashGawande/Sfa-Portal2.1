@@ -28,7 +28,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                 txtEndDate.Text = DateTime.Now.ToString("dd/MM/yyyy", cult);
                 txtStartTime.Text = "09:30 AM";
                 txtEndTime.Text = "05:30 PM";
-                txtWorkingHours.Text = "8.00 Hrs";
+                txtWorkingHours.Text = "08:00 Hrs";
 
                 FillProject();
                 FillRequirementPoint(false);
@@ -514,7 +514,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
         dt.Columns.Add("TicketType", typeof(string));
         dt.Columns.Add("EndDate", typeof(string));
         dt.Columns.Add("EndTime", typeof(string));
-        dt.Columns.Add("WorkingHours", typeof(double));
+        dt.Columns.Add("WorkingHours", typeof(string));
         dt.Columns.Add("TaskStatus", typeof(string));
         dt.Columns.Add("Remark", typeof(string));
         dt.Columns.Add("IsSameDay", typeof(bool));
@@ -532,17 +532,17 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
         if (dt != null)
         {
             lblAddedCount.Text = dt.Rows.Count.ToString();
-            double totalHours = 0;
+            int totalMinutes = 0;
             foreach (DataRow row in dt.Rows)
             {
-                totalHours += Convert.ToDouble(row["WorkingHours"]);
+                totalMinutes += ParseWorkingMinutes(row["WorkingHours"]);
             }
-            lblTotalStagedHours.Text = totalHours.ToString("0.00");
+            lblTotalStagedHours.Text = FormatMinutesToHHMM(totalMinutes);
         }
         else
         {
             lblAddedCount.Text = "0";
-            lblTotalStagedHours.Text = "0.00";
+            lblTotalStagedHours.Text = "00:00";
         }
     }
 
@@ -712,25 +712,35 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                 return;
             }
 
+            DateTime todayDate = DateTime.Now.Date;
+            if (startDateTime.Date > todayDate || endDateTime.Date > todayDate)
+            {
+                WarningMsg(string.Format("Future date task entry is not allowed. Please select today's date ({0:dd/MM/yyyy}) or an earlier date.", todayDate));
+                return;
+            }
+
             if (endDateTime <= startDateTime)
             {
                 WarningMsg("End Date & Time must be greater than Start Date & Time.");
                 return;
             }
 
-            // 3. Calculate Working Hours
+            // 3. Calculate Working Hours (in exact minutes -> HH:MM)
             TimeSpan duration = endDateTime - startDateTime;
-            double currentTaskHours = Math.Round(duration.TotalHours, 2);
+            int currentTaskMinutes = (int)Math.Round(duration.TotalMinutes);
+            if (currentTaskMinutes <= 0)
+            {
+                WarningMsg("Task duration must be at least 1 minute.");
+                return;
+            }
+            string currentTaskHoursFormatted = FormatMinutesToHHMM(currentTaskMinutes);
             bool isSameDay = (startDateTime.Date == endDateTime.Date);
 
-            // 4. Check 8-Hour Rule for Same-Day Allocations
-            if (isSameDay)
+            // 4. Check Strict 8-Hour (480 Minutes) Rule for Same-Day Allocations
+            if (isSameDay && currentTaskMinutes > 480)
             {
-                if (currentTaskHours > 8.00)
-                {
-                    WarningMsg(string.Format("Task duration ({0:0.00} Hrs) exceeds the maximum 8.00 Hours daily limit.", currentTaskHours));
-                    return;
-                }
+                WarningMsg(string.Format("Task duration ({0} Hrs) exceeds the maximum 08:00 Hours daily limit.", currentTaskHoursFormatted));
+                return;
             }
 
             string selectedAllocId = !string.IsNullOrEmpty(ddlRequirementPoint.SelectedValue) ? ddlRequirementPoint.SelectedValue : "0";
@@ -756,6 +766,42 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
             if (ViewState["EditTaskEntryId"] != null)
             {
                 string editId = ViewState["EditTaskEntryId"].ToString();
+                long editEntryNum = 0;
+                long.TryParse(editId, out editEntryNum);
+
+                if (isSameDay)
+                {
+                    int savedOtherMinutes = GetAlreadySavedMinutesOnDate(Convert.ToString(ViewState["Emp_ID"]), startDateTime.Date, editEntryNum);
+                    int stagedOnEditDate = 0;
+                    string editStartDateStr = startDateTime.ToString("dd/MM/yyyy");
+                    DataTable dtStagedEdit = ViewState["TasksTable"] as DataTable;
+                    if (dtStagedEdit != null && dtStagedEdit.Rows.Count > 0)
+                    {
+                        foreach (DataRow row in dtStagedEdit.Rows)
+                        {
+                            if (row["StartDate"].ToString() == editStartDateStr && Convert.ToBoolean(row["IsSameDay"]))
+                            {
+                                stagedOnEditDate += ParseWorkingMinutes(row["WorkingHours"]);
+                            }
+                        }
+                    }
+
+                    int combinedEditMinutes = savedOtherMinutes + stagedOnEditDate + currentTaskMinutes;
+                    if (combinedEditMinutes > 480)
+                    {
+                        int remEditMinutes = Math.Max(0, 480 - (savedOtherMinutes + stagedOnEditDate));
+                        WarningMsg(string.Format(
+                            "Cannot update task! Total working hours on {0} cannot exceed 08:00 Hrs. (Other saved tasks: {1} Hrs + Staged: {2} Hrs + Edited Task: {3} Hrs = {4} Hrs; Remaining allowed: {5} Hrs)",
+                            editStartDateStr,
+                            FormatMinutesToHHMM(savedOtherMinutes),
+                            FormatMinutesToHHMM(stagedOnEditDate),
+                            currentTaskHoursFormatted,
+                            FormatMinutesToHHMM(combinedEditMinutes),
+                            FormatMinutesToHHMM(remEditMinutes)
+                        ));
+                        return;
+                    }
+                }
 
                 ds = objdb.ByProcedure("USP_TaskAllocationEntry",
                     new string[] { 
@@ -779,7 +825,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                         ddlTicketType.SelectedValue,
                         endDateTime.ToString("dd/MM/yyyy"),
                         txtEndTime.Text.Trim(),
-                        currentTaskHours.ToString("0.00"),
+                        currentTaskHoursFormatted,
                         ddlStatus.SelectedValue,
                         txtRemark.Text.Trim().Replace(Environment.NewLine, "<br />")
                     }, "ds");
@@ -802,12 +848,13 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
 
             if (isSameDay)
             {
+                string startDateString = startDateTime.ToString("dd/MM/yyyy");
+                int savedMinutesOnDate = GetAlreadySavedMinutesOnDate(Convert.ToString(ViewState["Emp_ID"]), startDateTime.Date);
+                int stagedMinutesOnDate = 0;
+
                 DataTable dtCurrent = ViewState["TasksTable"] as DataTable;
                 if (dtCurrent != null && dtCurrent.Rows.Count > 0)
                 {
-                    double existingHoursOnDate = 0;
-                    string startDateString = startDateTime.ToString("dd/MM/yyyy");
-
                     foreach (DataRow row in dtCurrent.Rows)
                     {
                         string rowStartDate = row["StartDate"].ToString();
@@ -815,18 +862,25 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
 
                         if (rowStartDate == startDateString && rowIsSameDay)
                         {
-                            existingHoursOnDate += Convert.ToDouble(row["WorkingHours"]);
+                            stagedMinutesOnDate += ParseWorkingMinutes(row["WorkingHours"]);
                         }
                     }
+                }
 
-                    if ((existingHoursOnDate + currentTaskHours) > 8.0001)
-                    {
-                        WarningMsg(string.Format(
-                            "Cannot add task! Total working hours on {0} will exceed 8.00 Hours. (Already added: {1:0.00} Hrs + New Task: {2:0.00} Hrs = Total: {3:0.00} Hrs > 8.00 Hrs limit)",
-                            startDateString, existingHoursOnDate, currentTaskHours, (existingHoursOnDate + currentTaskHours)
-                        ));
-                        return;
-                    }
+                int existingTotalMinutes = savedMinutesOnDate + stagedMinutesOnDate;
+                if ((existingTotalMinutes + currentTaskMinutes) > 480)
+                {
+                    int remainingMinutes = Math.Max(0, 480 - existingTotalMinutes);
+                    WarningMsg(string.Format(
+                        "Cannot add task! Total working hours on {0} cannot exceed 08:00 Hrs. (Already saved: {1} Hrs + Added in list: {2} Hrs + New Task: {3} Hrs = {4} Hrs; Remaining allowed: {5} Hrs)",
+                        startDateString,
+                        FormatMinutesToHHMM(savedMinutesOnDate),
+                        FormatMinutesToHHMM(stagedMinutesOnDate),
+                        currentTaskHoursFormatted,
+                        FormatMinutesToHHMM(existingTotalMinutes + currentTaskMinutes),
+                        FormatMinutesToHHMM(remainingMinutes)
+                    ));
+                    return;
                 }
             }
 
@@ -864,7 +918,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
             newRow["TicketType"] = ddlTicketType.SelectedValue;
             newRow["EndDate"] = endDateTime.ToString("dd/MM/yyyy");
             newRow["EndTime"] = txtEndTime.Text.Trim();
-            newRow["WorkingHours"] = currentTaskHours;
+            newRow["WorkingHours"] = currentTaskHoursFormatted;
             newRow["TaskStatus"] = ddlStatus.SelectedValue;
             newRow["Remark"] = txtRemark.Text.Trim().Replace(Environment.NewLine, "<br />");
             newRow["IsSameDay"] = isSameDay;
@@ -873,7 +927,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
             ViewState["TasksTable"] = dt;
 
             BindStagedGrid();
-            SuccessMsg(string.Format("Task for '{0}' added to list successfully ({1:0.00} Hrs).", ddlProject.SelectedItem.Text, currentTaskHours));
+            SuccessMsg(string.Format("Task for '{0}' added to list successfully ({1} Hrs).", ddlProject.SelectedItem.Text, currentTaskHoursFormatted));
 
             // Refresh available projects, requirement points, and managers (stays visible until all project tasks are staged/filled)
             FillProject(curIsOnSpot);
@@ -886,7 +940,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
             txtRemark.Text = string.Empty;
             txtRemark.Attributes.Remove("style");
             txtRemark.CssClass = txtRemark.CssClass.Replace("text-high-priority", "").Trim();
-            txtWorkingHours.Text = "0.00 Hrs";
+            txtWorkingHours.Text = currentTaskHoursFormatted + " Hrs";
         }
         catch (Exception ex)
         {
@@ -906,7 +960,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                 if (dt != null && rowIndex >= 0 && rowIndex < dt.Rows.Count)
                 {
                     string projectName = dt.Rows[rowIndex]["ProjectName"].ToString();
-                    double hours = Convert.ToDouble(dt.Rows[rowIndex]["WorkingHours"]);
+                    string hoursFormatted = FormatWorkingHoursDisplay(dt.Rows[rowIndex]["WorkingHours"]);
 
                     string rmPriorityText = ddlPriority.SelectedItem != null ? ddlPriority.SelectedItem.Text.Trim() : "";
                     string rmPriorityVal = ddlPriority.SelectedValue;
@@ -919,7 +973,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                     FillRequirementPoint(rmIsOnSpot);
                     FillAllocated(rmIsOnSpot);
 
-                    SuccessMsg(string.Format("Removed task for '{0}' ({1:0.00} Hrs).", projectName, hours));
+                    SuccessMsg(string.Format("Removed task for '{0}' ({1} Hrs).", projectName, hoursFormatted));
                 }
             }
         }
@@ -943,6 +997,52 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
             {
                 WarningMsg("No tasks to save.");
                 return;
+            }
+
+            // Re-validate future date & strict 08:00 Hrs (480 minutes) daily total across DB + staged rows before saving anything
+            string currentEmpId = Convert.ToString(ViewState["Emp_ID"]);
+            DateTime saveTodayDate = DateTime.Now.Date;
+            System.Collections.Generic.Dictionary<string, int> stagedMinutesByDate = new System.Collections.Generic.Dictionary<string, int>();
+            foreach (DataRow row in dt.Rows)
+            {
+                string rowSDate = Convert.ToString(row["StartDate"]).Trim();
+                string rowEDate = Convert.ToString(row["EndDate"]).Trim();
+                DateTime chkStart, chkEnd;
+                string[] chkFormats = new string[] { "dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd" };
+                if ((DateTime.TryParseExact(rowSDate, chkFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out chkStart) && chkStart.Date > saveTodayDate) ||
+                    (DateTime.TryParseExact(rowEDate, chkFormats, CultureInfo.InvariantCulture, DateTimeStyles.None, out chkEnd) && chkEnd.Date > saveTodayDate))
+                {
+                    WarningMsg(string.Format("Final Save blocked! Future date task entry ({0} - {1}) is not allowed.", rowSDate, rowEDate));
+                    return;
+                }
+
+                if (row["IsSameDay"] != DBNull.Value && Convert.ToBoolean(row["IsSameDay"]))
+                {
+                    int mins = ParseWorkingMinutes(row["WorkingHours"]);
+                    if (!stagedMinutesByDate.ContainsKey(rowSDate)) stagedMinutesByDate[rowSDate] = 0;
+                    stagedMinutesByDate[rowSDate] += mins;
+                }
+            }
+            foreach (System.Collections.Generic.KeyValuePair<string, int> kv in stagedMinutesByDate)
+            {
+                DateTime parsedDt;
+                if (DateTime.TryParseExact(kv.Key, new string[] { "dd/MM/yyyy", "dd-MM-yyyy", "yyyy-MM-dd" }, CultureInfo.InvariantCulture, DateTimeStyles.None, out parsedDt))
+                {
+                    int savedMins = GetAlreadySavedMinutesOnDate(currentEmpId, parsedDt);
+                    if ((savedMins + kv.Value) > 480)
+                    {
+                        int remMins = Math.Max(0, 480 - savedMins);
+                        WarningMsg(string.Format(
+                            "Final Save blocked! Total working hours on {0} cannot exceed 08:00 Hrs. (Already saved: {1} Hrs + List total: {2} Hrs = {3} Hrs; Remaining allowed: {4} Hrs)",
+                            kv.Key,
+                            FormatMinutesToHHMM(savedMins),
+                            FormatMinutesToHHMM(kv.Value),
+                            FormatMinutesToHHMM(savedMins + kv.Value),
+                            FormatMinutesToHHMM(remMins)
+                        ));
+                        return;
+                    }
+                }
             }
 
             int savedCount = 0;
@@ -1123,7 +1223,7 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
                     txtStartTime.Text = row["StartTime"].ToString();
                     txtEndDate.Text = row["EndDate"].ToString();
                     txtEndTime.Text = row["EndTime"].ToString();
-                    txtWorkingHours.Text = Convert.ToString(row["WorkingHours"]) + " Hrs";
+                    txtWorkingHours.Text = FormatWorkingHoursDisplay(row["WorkingHours"]) + " Hrs";
 
                     string alloc = row["Allocated"].ToString();
                     if (ddlAllocated.Items.FindByText(alloc) != null)
@@ -1257,8 +1357,85 @@ public partial class mis_DailyTask_TaskAllocationEntry : System.Web.UI.Page
         txtEndDate.Text = DateTime.Now.ToString("dd/MM/yyyy");
         txtStartTime.Text = "09:30 AM";
         txtEndTime.Text = "05:30 PM";
-        txtWorkingHours.Text = "8.00 Hrs";
+        txtWorkingHours.Text = "08:00 Hrs";
         lblMsg.Text = string.Empty;
+    }
+
+    protected int ParseWorkingMinutes(object raw)
+    {
+        string s = raw != null ? Convert.ToString(raw) : "";
+        s = System.Text.RegularExpressions.Regex.Replace(s, "hrs", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+        if (string.IsNullOrEmpty(s) || s == "-" || s.Equals("NA", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        if (s.Contains(":"))
+        {
+            string[] parts = s.Split(':');
+            int h = 0, m = 0;
+            int.TryParse(parts[0].Trim(), out h);
+            if (parts.Length > 1)
+            {
+                int.TryParse(parts[1].Trim(), out m);
+            }
+            return Math.Max(0, (h * 60) + m);
+        }
+
+        double decHours = 0;
+        if (double.TryParse(s, NumberStyles.Any, CultureInfo.InvariantCulture, out decHours))
+        {
+            return Math.Max(0, (int)Math.Round(decHours * 60.0, MidpointRounding.AwayFromZero));
+        }
+        return 0;
+    }
+
+    protected string FormatMinutesToHHMM(int totalMinutes)
+    {
+        if (totalMinutes < 0) totalMinutes = 0;
+        int hrs = totalMinutes / 60;
+        int mins = totalMinutes % 60;
+        return string.Format("{0:00}:{1:00}", hrs, mins);
+    }
+
+    protected string FormatWorkingHoursDisplay(object raw)
+    {
+        string s = raw != null ? Convert.ToString(raw).Trim() : "";
+        if (string.IsNullOrEmpty(s) || s == "-" || s.Equals("NA", StringComparison.OrdinalIgnoreCase))
+        {
+            return "00:00";
+        }
+        return FormatMinutesToHHMM(ParseWorkingMinutes(s));
+    }
+
+    private int GetAlreadySavedMinutesOnDate(string empId, DateTime targetDate, long excludeTaskEntryId = 0)
+    {
+        int savedMinutes = 0;
+        long empNum;
+        if (!long.TryParse((empId ?? "").Trim(), out empNum))
+        {
+            return 0;
+        }
+
+        string isoDate = targetDate.ToString("yyyy-MM-dd", CultureInfo.InvariantCulture);
+        string sql = string.Format(
+            "SELECT [WorkingHours] FROM [dbo].[Tbl_TaskAllocationEntry] " +
+            "WHERE ISNULL([IsActive], 1) = 1 " +
+            "AND LTRIM(RTRIM(CAST([CreatedBy] AS NVARCHAR(100)))) = '{0}' " +
+            "AND [TaskEntryId] <> {1} " +
+            "AND COALESCE(TRY_CONVERT(DATE, [StartDate], 103), TRY_CONVERT(DATE, [StartDate], 105), TRY_CONVERT(DATE, [StartDate])) = '{2}' " +
+            "AND COALESCE(TRY_CONVERT(DATE, [EndDate], 103), TRY_CONVERT(DATE, [EndDate], 105), TRY_CONVERT(DATE, [EndDate])) = '{2}'",
+            empNum, excludeTaskEntryId, isoDate);
+
+        DataSet dsSaved = objdb.ByDataSet(sql);
+        if (IsNullDataSet(dsSaved))
+        {
+            foreach (DataRow r in dsSaved.Tables[0].Rows)
+            {
+                savedMinutes += ParseWorkingMinutes(r["WorkingHours"]);
+            }
+        }
+        return savedMinutes;
     }
 
     protected void btnResetAll_Click(object sender, EventArgs e)

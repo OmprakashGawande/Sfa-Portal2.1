@@ -290,24 +290,20 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
                 }
 
                 lblRecordCount.Text = dt.Rows.Count.ToString();
-                double totalHours = 0;
+                int totalMinutes = 0;
                 foreach (DataRow row in dt.Rows)
                 {
                     if (row["WorkingHours"] != DBNull.Value && !string.IsNullOrWhiteSpace(row["WorkingHours"].ToString()))
                     {
-                        double h = 0;
-                        if (double.TryParse(row["WorkingHours"].ToString(), out h))
-                        {
-                            totalHours += h;
-                        }
+                        totalMinutes += ParseWorkingMinutes(row["WorkingHours"]);
                     }
                 }
-                lblTotalHours.Text = totalHours.ToString("0.00");
+                lblTotalHours.Text = FormatMinutesToHHMM(totalMinutes);
             }
             else
             {
                 lblRecordCount.Text = "0";
-                lblTotalHours.Text = "0.00";
+                lblTotalHours.Text = "00:00";
             }
         }
         catch (Exception ex)
@@ -429,6 +425,43 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
         }
     }
 
+    private int ParseWorkingMinutes(object workingHours)
+    {
+        string hrs = workingHours != null ? workingHours.ToString() : "";
+        hrs = System.Text.RegularExpressions.Regex.Replace(hrs, "hrs", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+        if (string.IsNullOrEmpty(hrs) || hrs == "-" || hrs.Equals("NA", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        if (hrs.Contains(":"))
+        {
+            string[] parts = hrs.Split(':');
+            int h = 0, m = 0;
+            int.TryParse(parts[0].Trim(), out h);
+            if (parts.Length > 1)
+            {
+                int.TryParse(parts[1].Trim(), out m);
+            }
+            return Math.Max(0, (h * 60) + m);
+        }
+
+        double decHours = 0;
+        if (double.TryParse(hrs, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out decHours))
+        {
+            return Math.Max(0, (int)Math.Round(decHours * 60.0, MidpointRounding.AwayFromZero));
+        }
+        return 0;
+    }
+
+    private string FormatMinutesToHHMM(int totalMinutes)
+    {
+        if (totalMinutes < 0) totalMinutes = 0;
+        int hrs = totalMinutes / 60;
+        int mins = totalMinutes % 60;
+        return string.Format("{0:00}:{1:00}", hrs, mins);
+    }
+
     protected string GetWorkingHoursBadge(object workingHours)
     {
         string hrs = workingHours != null ? workingHours.ToString().Trim() : "";
@@ -436,7 +469,8 @@ public partial class mis_DailyTask_DailyTaskReport : System.Web.UI.Page
         {
             return "<span class='badge bg-light text-muted border text-nowrap'>-</span>";
         }
-        return string.Format("<span class='badge bg-light-success text-success font-weight-bold fs-6 text-nowrap'>{0} Hrs</span>", hrs);
+        string formatted = FormatMinutesToHHMM(ParseWorkingMinutes(hrs));
+        return string.Format("<span class='badge bg-light-success text-success font-weight-bold fs-6 text-nowrap'>{0} Hrs</span>", formatted);
     }
 
     protected string GetQABadge(object qaName)

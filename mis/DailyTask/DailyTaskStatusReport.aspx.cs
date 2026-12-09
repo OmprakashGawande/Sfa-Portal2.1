@@ -277,6 +277,43 @@ public partial class mis_DailyTask_DailyTaskStatusReport : System.Web.UI.Page
         return "progress-bar bg-danger";
     }
 
+    private int ParseWorkingMinutes(object workingHours)
+    {
+        string hrs = workingHours != null ? workingHours.ToString() : "";
+        hrs = System.Text.RegularExpressions.Regex.Replace(hrs, "hrs", "", System.Text.RegularExpressions.RegexOptions.IgnoreCase).Trim();
+        if (string.IsNullOrEmpty(hrs) || hrs == "-" || hrs.Equals("NA", StringComparison.OrdinalIgnoreCase))
+        {
+            return 0;
+        }
+
+        if (hrs.Contains(":"))
+        {
+            string[] parts = hrs.Split(':');
+            int h = 0, m = 0;
+            int.TryParse(parts[0].Trim(), out h);
+            if (parts.Length > 1)
+            {
+                int.TryParse(parts[1].Trim(), out m);
+            }
+            return Math.Max(0, (h * 60) + m);
+        }
+
+        double decHours = 0;
+        if (double.TryParse(hrs, System.Globalization.NumberStyles.Any, System.Globalization.CultureInfo.InvariantCulture, out decHours))
+        {
+            return Math.Max(0, (int)Math.Round(decHours * 60.0, MidpointRounding.AwayFromZero));
+        }
+        return 0;
+    }
+
+    private string FormatMinutesToHHMM(int totalMinutes)
+    {
+        if (totalMinutes < 0) totalMinutes = 0;
+        int hrs = totalMinutes / 60;
+        int mins = totalMinutes % 60;
+        return string.Format("{0:00}:{1:00}", hrs, mins);
+    }
+
     protected string GetHoursBadge(object workingHours)
     {
         string hrs = workingHours != null ? workingHours.ToString().Trim() : "";
@@ -284,7 +321,8 @@ public partial class mis_DailyTask_DailyTaskStatusReport : System.Web.UI.Page
         {
             return "<span class='badge bg-light text-muted border text-nowrap'>-</span>";
         }
-        return string.Format("<span class='badge bg-light-success text-success font-weight-bold text-nowrap'>{0} Hrs</span>", hrs);
+        string formatted = FormatMinutesToHHMM(ParseWorkingMinutes(hrs));
+        return string.Format("<span class='badge bg-light-success text-success font-weight-bold text-nowrap'>{0} Hrs</span>", formatted);
     }
 
     protected string GetDetailStatusBadge(object statusObj)

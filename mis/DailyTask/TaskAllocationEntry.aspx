@@ -581,7 +581,7 @@
                                         Start Time <span class="required-star">*</span>
                                     </label>
                                     <div class="input-group">
-                                        <asp:TextBox ID="txtStartTime" runat="server" CssClass="form-control time-picker" placeholder="hh:mm AM" autocomplete="off" onchange="calculateHoursClient();"></asp:TextBox>
+                                        <asp:TextBox ID="txtStartTime" runat="server" Text="09:30 AM" CssClass="form-control time-picker" placeholder="hh:mm AM" autocomplete="off" onchange="calculateHoursClient();"></asp:TextBox>
                                         <span class="input-group-text picker-trigger" style="cursor: pointer;"><i class="fa fa-clock-o"></i></span>
                                     </div>
                                 </div>
@@ -607,7 +607,7 @@
                                         End Time <span class="required-star">*</span>
                                     </label>
                                     <div class="input-group">
-                                        <asp:TextBox ID="txtEndTime" runat="server" CssClass="form-control time-picker" placeholder="hh:mm PM" autocomplete="off" onchange="calculateHoursClient();"></asp:TextBox>
+                                        <asp:TextBox ID="txtEndTime" runat="server" Text="05:30 PM" CssClass="form-control time-picker" placeholder="hh:mm PM" autocomplete="off" onchange="calculateHoursClient();"></asp:TextBox>
                                         <span class="input-group-text picker-trigger" style="cursor: pointer;"><i class="fa fa-clock-o"></i></span>
                                     </div>
                                 </div>
@@ -619,7 +619,7 @@
                                     <label class="form-label">
                                         Hours
                                     </label>
-                                    <asp:TextBox ID="txtWorkingHours" runat="server" CssClass="form-control bg-light text-primary fw-bold text-center px-1" ReadOnly="true" placeholder="0.00 Hrs"></asp:TextBox>
+                                    <asp:TextBox ID="txtWorkingHours" runat="server" CssClass="form-control bg-light text-primary fw-bold text-center px-1" ReadOnly="true" placeholder="00:00 Hrs"></asp:TextBox>
                                 </div>
                             </div>
                         </div>
@@ -660,8 +660,8 @@
                             </div>
                             <div class="col-md-6 text-md-end mt-2 mt-md-0">
                                 <span class="badge bg-light text-dark border p-2 fs-6">Total Working Hours: <strong class="text-primary">
-                                    <asp:Label ID="lblTotalStagedHours" runat="server" Text="0.00"></asp:Label>
-                                    Hrs</strong> / 8.00 Hrs
+                                    <asp:Label ID="lblTotalStagedHours" runat="server" Text="00:00"></asp:Label>
+                                    Hrs</strong> / 08:00 Hrs
                                 </span>
                             </div>
                         </div>
@@ -716,7 +716,7 @@
                                     <asp:TemplateField HeaderText="Working Hours" ItemStyle-HorizontalAlign="Center">
                                         <ItemTemplate>
                                             <span class="badge bg-light-success text-success font-weight-bold fs-6">
-                                                <i class="fa fa-clock-o me-1"></i><%# Eval("WorkingHours") %> Hrs
+                                                <i class="fa fa-clock-o me-1"></i><%# FormatWorkingHoursDisplay(Eval("WorkingHours")) %> Hrs
                                             </span>
                                         </ItemTemplate>
                                     </asp:TemplateField>
@@ -809,7 +809,7 @@
                                         <asp:TemplateField HeaderText="Hours" ItemStyle-HorizontalAlign="Center">
                                             <ItemTemplate>
                                                 <span class="badge bg-light-info text-dark font-weight-bold">
-                                                    <%# Eval("WorkingHours") %> Hrs
+                                                    <%# FormatWorkingHoursDisplay(Eval("WorkingHours")) %> Hrs
                                                 </span>
                                             </ItemTemplate>
                                         </asp:TemplateField>
@@ -968,6 +968,16 @@ function updateActivityColor() {
                 if (instance.amPM) {
                     instance.amPM.textContent = dt.getHours() >= 12 ? 'PM' : 'AM';
                 }
+            } else if (instance.config) {
+                var isEnd = instance.input && instance.input.id && instance.input.id.indexOf('txtEndTime') > -1;
+                var defH = typeof instance.config.defaultHour === 'number' ? instance.config.defaultHour : (isEnd ? 17 : 9);
+                var defM = typeof instance.config.defaultMinute === 'number' ? instance.config.defaultMinute : 30;
+                if (instance.amPM) {
+                    instance.amPM.textContent = defH >= 12 ? 'PM' : 'AM';
+                }
+                if (!instance.input.value) {
+                    instance.input.value = formatHoursMinutesTo12Hr(defH, defM);
+                }
             }
         }
 
@@ -978,7 +988,8 @@ function updateActivityColor() {
                 }
                 flatpickr(this, {
                     dateFormat: "d/m/Y",
-                    allowInput: true,
+                    maxDate: "today",
+                    allowInput: false,
                     disableMobile: true,
                     onChange: function () {
                         calculateHoursClient();
@@ -991,12 +1002,18 @@ function updateActivityColor() {
                 if (input._flatpickr) {
                     input._flatpickr.destroy();
                 }
+                var isEndInput = input.id && input.id.indexOf('txtEndTime') > -1;
+                var fallbackHours = isEndInput ? 17 : 9;
+                var fallbackMinutes = 30;
+
                 var currentVal = (input.value || '').trim();
                 var parsed = parseTimeToHoursAndMinutes(currentVal);
-                var defaultDateObj = parsed ? new Date(2000, 0, 1, parsed.hours, parsed.minutes, 0) : undefined;
-                if (parsed) {
-                    input.value = formatHoursMinutesTo12Hr(parsed.hours, parsed.minutes);
-                }
+                var targetH = parsed ? parsed.hours : fallbackHours;
+                var targetM = parsed ? parsed.minutes : fallbackMinutes;
+
+                var todayNow = new Date();
+                var defaultDateObj = new Date(todayNow.getFullYear(), todayNow.getMonth(), todayNow.getDate(), targetH, targetM, 0);
+                input.value = formatHoursMinutesTo12Hr(targetH, targetM);
 
                 flatpickr(input, {
                     enableTime: true,
@@ -1006,6 +1023,8 @@ function updateActivityColor() {
                     minuteIncrement: 5,
                     allowInput: true,
                     disableMobile: true,
+                    defaultHour: targetH,
+                    defaultMinute: targetM,
                     defaultDate: defaultDateObj,
                     onReady: function (selectedDates, dateStr, instance) {
                         ensureAmPmSync(instance);
@@ -1072,10 +1091,14 @@ function updateActivityColor() {
 
                 var diffMs = endDt - startDt;
                 if (diffMs > 0) {
-                    var diffHrs = (diffMs / (1000 * 60 * 60)).toFixed(2);
-                    txtHours.value = diffHrs + " Hrs";
+                    var totalMins = Math.round(diffMs / 60000);
+                    var hrs = Math.floor(totalMins / 60);
+                    var mins = totalMins % 60;
+                    var hrsStr = (hrs < 10 ? "0" : "") + hrs;
+                    var minsStr = (mins < 10 ? "0" : "") + mins;
+                    txtHours.value = hrsStr + ":" + minsStr + " Hrs";
                 } else {
-                    txtHours.value = "0.00 Hrs";
+                    txtHours.value = "00:00 Hrs";
                 }
             } catch (err) {
                 console.error(err);

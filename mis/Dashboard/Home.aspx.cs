@@ -34,6 +34,28 @@ public partial class mis_Dashboard_Home : System.Web.UI.Page
         CurrentRoleLevel = GetRoleLevel();
         CurrentIsAdmin = (CurrentRoleLevel == "ADMIN" || CurrentRoleLevel == "MANAGER");
         CurrentIsPureAdmin = (CurrentRoleLevel == "ADMIN");
+
+        if (Convert.ToString(Session["Office_ID"]) == "2" && Convert.ToString(Session["Role_ID"]) != "2")
+        {
+            bool hasAdminReport = false;
+            System.Data.DataTable dtForms = Session["AccessForm"] as System.Data.DataTable;
+            if (dtForms != null)
+            {
+                foreach (DataRow fr in dtForms.Rows)
+                {
+                    if (Convert.ToString(fr["Form_Path"]).IndexOf("FactoryTaskReport.aspx", StringComparison.OrdinalIgnoreCase) >= 0)
+                    {
+                        hasAdminReport = true;
+                        break;
+                    }
+                }
+            }
+            if (!hasAdminReport)
+            {
+                Response.Redirect("~/mis/DailyTask/FactoryTaskEntry.aspx");
+                return;
+            }
+        }
     }
 
     private static string GetRoleLevel()
