@@ -341,6 +341,12 @@
             padding: 14px 22px;
         }
 
+        #drillDownModal .modal-header .modal-title,
+        #drillModalTitle {
+            color: #ffffff !important;
+            font-weight: 600;
+        }
+
         #drillDownModal .modal-body {
             padding: 20px 24px;
             background: #f8fafc;
@@ -654,7 +660,7 @@
                 <div class="dash-card">
                     <div class="dash-card-header">
                         <div class="d-flex align-items-center gap-2 flex-wrap">
-                            <h5 id="trendChartTitle">Task Allocation &amp; Filling Trend <small class="text-muted fw-normal">(Click bar to drill down)</small></h5>
+                            <h5 id="trendChartTitle">Daily Task Status Summary <small class="text-muted fw-normal">(Click bar to view tasks)</small></h5>
                             <button type="button" id="btnTrendBack" class="btn btn-xs btn-outline-secondary d-none">&larr; Back to Months</button>
                         </div>
                         <span class="badge badge-soft-teal" id="trendRangeLabel">Last 30 Days</span>
@@ -924,6 +930,16 @@
                       '</div>'
                     : '';
 
+                var clTaken = k.CasualLeavesTaken || 0;
+                var clTakenYear = (k.CasualLeavesTakenYear !== undefined ? k.CasualLeavesTakenYear : clTaken);
+                var lwpTaken = k.LWPLeavesTaken || 0;
+                var totalLeaves = k.TotalLeavesYear || 0;
+                var clLeft = Math.max(0, 12 - clTakenYear);
+                var showIndividualCL = !IS_ADMIN || (parseInt($('#ddlEmployee').val() || '0', 10) > 0);
+                var leaveSub = showIndividualCL
+                    ? ('CL: ' + clTaken + ', LWP: ' + lwpTaken + ' | CL Left: ' + clLeft + '/12')
+                    : ('CL: ' + clTaken + ', LWP: ' + lwpTaken + ' (In Range)');
+
                 var cards = [];
                 if (IS_ADMIN) {
                     if (IS_PURE_ADMIN) {
@@ -935,7 +951,8 @@
                         { label: 'Partial / Pending', val: (k.PartialCount + k.PendingCount), sub: k.PartialCount + ' partial, ' + k.PendingCount + ' pending', extraHtml: p2cPill, cls: 'border-amber', bg: '#fef3c7', color: '#b45309', icon: 'clock', drillType: 'STATUS', drillKey: '2,3', title: 'Partial & Pending Tasks' },
                         { label: 'Not Filled Today', val: k.TodayFillingMetric, sub: 'Allocated today, not filled', cls: 'border-rose', bg: '#fee2e2', color: '#b91c1c', icon: 'alert-circle', drillType: 'DEFAULTERS', drillKey: 'TODAY', title: 'Allocated Today But Not Filled' },
                         { label: 'Not Allocated Today', val: (k.NotAllocatedMetric || 0), sub: 'No task assigned today', cls: 'border-amber', bg: '#f1f5f9', color: '#475569', icon: 'user-x', drillType: 'NOT_ALLOCATED', drillKey: 'TODAY', title: 'Employees With No Task Allocated Today' },
-                        { label: 'QA Reviewed', val: k.QAReviewedCount, sub: qaPct + '% test cases passed', cls: 'border-indigo', bg: '#e0e7ff', color: '#4338ca', icon: 'award', drillType: 'QA', drillKey: 'ALL', title: 'QA Reviewed Tasks' }
+                        { label: 'QA Reviewed', val: k.QAReviewedCount, sub: qaPct + '% test cases passed', cls: 'border-indigo', bg: '#e0e7ff', color: '#4338ca', icon: 'award', drillType: 'QA', drillKey: 'ALL', title: 'QA Reviewed Tasks' },
+                        { label: 'Leaves', val: totalLeaves, sub: leaveSub, cls: 'border-teal', bg: '#fef3c7', color: '#b45309', icon: 'briefcase', drillType: 'LEAVES', drillKey: 'RANGE', title: 'Applied Leave Details (Selected Period)' }
                     );
                 } else {
                     cards = [
@@ -945,7 +962,7 @@
                         { label: 'Pending / Not Filled', val: (k.PendingCount + k.NotFilledCount), sub: k.NotFilledCount + ' not filled yet', cls: 'border-rose', bg: '#fee2e2', color: '#b91c1c', icon: 'alert-triangle', drillType: 'STATUS', drillKey: '3,0', title: 'Pending & Unfilled Tasks' },
                         { label: 'Not Allocated Days', val: (k.NotAllocatedMetric || 0), sub: 'Working days w/o task', cls: 'border-amber', bg: '#f1f5f9', color: '#475569', icon: 'calendar', drillType: 'NOT_ALLOCATED', drillKey: 'RANGE', title: 'Working Days With No Task Allocated' },
                         { label: 'QA Pass Rate', val: qaPct + '%', sub: k.PassTestCases + '/' + k.TotalTestCases + ' test cases', cls: 'border-indigo', bg: '#e0e7ff', color: '#4338ca', icon: 'award', drillType: 'QA', drillKey: 'ALL', title: 'My QA Reviewed Tasks' },
-                        { label: "Today's In / Out", val: (k.TodayTimeIn || '--:--'), sub: (k.TodayTimeOut ? ('Out: ' + k.TodayTimeOut) : (k.TodayPlace || 'Not marked today')), cls: 'border-teal', bg: '#ccfbf1', color: '#0f766e', icon: 'log-in', drillType: 'STATUS', drillKey: 'ALL', title: 'My Tasks' }
+                        { label: 'My Leaves', val: totalLeaves, sub: leaveSub, cls: 'border-teal', bg: '#fef3c7', color: '#b45309', icon: 'briefcase', drillType: 'LEAVES', drillKey: 'RANGE', title: 'My Applied Leave Details (Selected Period)' }
                     ];
                 }
 
@@ -969,11 +986,11 @@
                 activeMonthDrill = monthKey || null;
                 var data = rawTrendData || [];
                 var isMonthlyMode = (!activeMonthDrill && data.length > 45);
-                var cats = [], keys = [], sComp = [], sPart = [], sPend = [], sUnf = [];
+                var cats = [], keys = [], sComp = [], sPart = [], sPend = [], sUnf = [], sNotAlloc = [];
 
                 if (isMonthlyMode) {
                     $('#btnTrendBack').addClass('d-none');
-                    $('#trendChartTitle').html('Monthly Task Trend <small class="text-muted fw-normal">(Click any month to drill into days)</small>');
+                    $('#trendChartTitle').html('Monthly Task Status Summary <small class="text-muted fw-normal">(Click month to view days)</small>');
                     var monthNames = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
                     var monthMap = {};
                     data.forEach(function (r) {
@@ -982,12 +999,13 @@
                         if (!monthMap[mk]) {
                             var parts = mk.split('-');
                             var mLabel = (parts.length === 2 ? monthNames[parseInt(parts[1], 10) - 1] + ' ' + parts[0] : mk);
-                            monthMap[mk] = { key: mk, label: mLabel, comp: 0, part: 0, pend: 0, unf: 0 };
+                            monthMap[mk] = { key: mk, label: mLabel, comp: 0, part: 0, pend: 0, unf: 0, notAlloc: 0 };
                         }
                         monthMap[mk].comp += (r.Completed || 0);
                         monthMap[mk].part += (r.Partial || 0);
                         monthMap[mk].pend += (r.Pending || 0);
                         monthMap[mk].unf  += (r.NotFilled || 0);
+                        monthMap[mk].notAlloc += (r.NotAllocated || 0);
                     });
                     Object.keys(monthMap).sort().forEach(function (mk) {
                         var m = monthMap[mk];
@@ -997,6 +1015,7 @@
                         sPart.push(m.part);
                         sPend.push(m.pend);
                         sUnf.push(m.unf);
+                        sNotAlloc.push(m.notAlloc);
                     });
                 } else {
                     var filtered = activeMonthDrill
@@ -1004,10 +1023,10 @@
                         : data;
                     if (activeMonthDrill) {
                         $('#btnTrendBack').removeClass('d-none');
-                        $('#trendChartTitle').html('Daily Trend: ' + esc(activeMonthDrill) + ' <small class="text-muted fw-normal">(Click day for tasks)</small>');
+                        $('#trendChartTitle').html('Daily Task Status: ' + esc(activeMonthDrill) + ' <small class="text-muted fw-normal">(Click bar to view tasks)</small>');
                     } else {
                         $('#btnTrendBack').addClass('d-none');
-                        $('#trendChartTitle').html('Task Allocation &amp; Filling Trend <small class="text-muted fw-normal">(Click point/bar for tasks)</small>');
+                        $('#trendChartTitle').html('Daily Task Status Summary <small class="text-muted fw-normal">(Click bar to view tasks)</small>');
                     }
                     filtered.forEach(function (r) {
                         cats.push(r.DateLabel);
@@ -1016,6 +1035,7 @@
                         sPart.push(r.Partial);
                         sPend.push(r.Pending);
                         sUnf.push(r.NotFilled);
+                        sNotAlloc.push(r.NotAllocated || 0);
                     });
                 }
 
@@ -1042,17 +1062,27 @@
                             }
                         }
                     },
-                    colors: ['#16a34a', '#f59e0b', '#ef4444', '#94a3b8'],
+                    colors: ['#16a34a', '#f59e0b', '#ef4444', '#64748b', '#8b5cf6'],
                     series: [
                         { name: 'Complete', data: sComp },
                         { name: 'Partially Complete', data: sPart },
                         { name: 'Pending', data: sPend },
-                        { name: 'Not Filled', data: sUnf }
+                        { name: 'Not Filled', data: sUnf },
+                        { name: 'Not Allocated', data: sNotAlloc }
                     ],
+                    grid: {
+                        padding: { left: 28, right: 16, bottom: 8 }
+                    },
                     xaxis: {
                         categories: cats,
                         tickAmount: Math.min(cats.length, 12),
-                        labels: { rotate: -25, hideOverlappingLabels: true }
+                        labels: {
+                            rotate: -25,
+                            rotateAlways: false,
+                            hideOverlappingLabels: true,
+                            trim: false,
+                            style: { fontSize: '10.5px' }
+                        }
                     },
                     yaxis: {
                         forceNiceScale: true,
@@ -1293,7 +1323,13 @@
                         'EmpCode': 'Emp Code',
                         'MobileNo': 'Mobile',
                         'LastFilledDate': 'Last Filled',
-                        'TodayStatus': 'Today Status'
+                        'TodayStatus': 'Today Status',
+                        'LeaveStatus': 'Leave Status',
+                        'LeaveDay': 'Leave Day',
+                        'LeaveType': 'Leave Type',
+                        'AppliedDate': 'Applied Date',
+                        'FromDate': 'From Date',
+                        'ToDate': 'To Date'
                     };
 
                     if (rows.length > 0) {
@@ -1310,11 +1346,11 @@
                                     tr += '<td><div class="remark-cell">' + formatRichText(val) + '</div></td>';
                                 } else if (c === 'TaskName') {
                                     tr += '<td><div class="taskname-cell">' + formatRichText(val) + '</div></td>';
-                                } else if (c === 'StatusName' || c === 'TodayStatus') {
+                                } else if (c === 'StatusName' || c === 'TodayStatus' || c === 'LeaveStatus') {
                                     var sVal = String(val || '');
-                                    var bCls = (sVal === 'Complete' || sVal === 'Filled Today') ? 'badge-soft-success'
-                                        : (sVal === 'Partially Complete' ? 'badge-soft-warning'
-                                        : (sVal === 'Pending' ? 'badge-soft-danger' : 'bg-secondary text-white'));
+                                    var bCls = (sVal === 'Complete' || sVal === 'Filled Today' || sVal === 'Approved') ? 'badge-soft-success'
+                                        : (sVal === 'Partially Complete' || sVal === 'Pending' ? 'badge-soft-warning'
+                                        : (sVal === 'Rejected' ? 'badge-soft-danger' : 'bg-secondary text-white'));
                                     tr += '<td><span class="badge ' + bCls + '">' + esc(sVal) + '</span></td>';
                                 } else if (c === 'StatusHistory') {
                                     tr += '<td>' + (val ? '<span class="badge badge-soft-teal">' + esc(val) + '</span>' : '<span class="text-muted small">-</span>') + '</td>';

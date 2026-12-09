@@ -385,6 +385,15 @@ public partial class mis_Dashboard_Home : System.Web.UI.Page
                     AddStyledSheet(wb, "Not Allocated Days", dsNotAlloc.Tables[0], null);
             }
 
+            DataSet dsLeaves = objdb.ByProcedure(
+                "Usp_GetDashboardAnalytics",
+                new string[] { "Flag", "Emp_ID", "IsAdmin", "FromDate", "ToDate", "ProjectId", "FilterEmpId", "DrillType", "DrillKey" },
+                new string[] { "4", empId.ToString(), isAdminBit, fromDate, toDate, projectId.ToString(), filterEmpId.ToString(), "LEAVES", "YEAR" },
+                "dataset"
+            );
+            if (dsLeaves != null && dsLeaves.Tables.Count > 0)
+                AddStyledSheet(wb, "Leaves (In Range)", dsLeaves.Tables[0], null);
+
             string fileName = "SFA_Dashboard_" + (isAdmin ? "Admin_" : (Convert.ToString(Session["UserName"] ?? "User") + "_")) + DateTime.Now.ToString("yyyyMMdd_HHmm") + ".xlsx";
             Response.Clear();
             Response.Buffer = true;
@@ -433,6 +442,17 @@ public partial class mis_Dashboard_Home : System.Web.UI.Page
             dt.Rows.Add(isAdmin ? "Not Allocated Today (Employees)" : "Not Allocated Working Days", Convert.ToString(k["NotAllocatedMetric"]));
             dt.Rows.Add("QA Reviewed Tasks", Convert.ToString(k["QAReviewedCount"]));
             dt.Rows.Add("QA Pass / Total Test Cases", Convert.ToString(k["PassTestCases"]) + " / " + Convert.ToString(k["TotalTestCases"]));
+            if (k.Table.Columns.Contains("TotalLeavesYear"))
+            {
+                decimal clTaken = 0m, clTakenYr = 0m;
+                decimal.TryParse(Convert.ToString(k["CasualLeavesTaken"]), out clTaken);
+                if (k.Table.Columns.Contains("CasualLeavesTakenYear"))
+                    decimal.TryParse(Convert.ToString(k["CasualLeavesTakenYear"]), out clTakenYr);
+                else
+                    clTakenYr = clTaken;
+                dt.Rows.Add("Leave Days (In Range)", Convert.ToString(k["TotalLeavesYear"]) + " (CL: " + clTaken.ToString("0.#") + ", LWP: " + Convert.ToString(k["LWPLeavesTaken"]) + ")");
+                dt.Rows.Add("Casual Leave Remaining (12/Yr)", Math.Max(0m, 12m - clTakenYr).ToString("0.#"));
+            }
         }
 
         if (dsCharts != null && dsCharts.Tables.Count > 2 && dsCharts.Tables[2].Rows.Count > 0)
